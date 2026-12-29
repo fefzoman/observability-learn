@@ -1,0 +1,21 @@
+<p>Can a successful HTTP probe coexist with a stopped exporter or a missing file? Yes: instrumentation observes state inside the application; an exporter translates another system’s state into a scrape endpoint, and a probe initiates a transaction from a particular observer. Their boundaries matter more than their names.</p>
+<h2>Trace each polling request</h2>
+<p>Prometheus scrapes <code>worker:8080/metrics</code> for attempt data. It scrapes <code>node:9100/metrics</code> for OS counters such as CPU time. In this disposable stack Node Exporter runs without host mounts; it sees the namespaces and procfs available to that container, commonly from the Linux VM on macOS. It is not a complete inventory of the Mac host. Compare with the Linux sibling’s <a href="../linux/05-linux-processes.html#7-file-descriptors-and-pipes-a-processs-connections">process I/O boundaries</a>: a listener, its process and the filesystem are distinct resources.</p>
+<p>For readiness, Prometheus saves the original address into <code>__param_target</code>, copies that value into the instance label, and overwrites the scrape address with <code>blackbox:9115</code>. Blackbox then issues its own HTTP request and returns <code>probe_success</code>. A healthy scrape of a failed probe can yield <code>up=1</code>, <code>probe_success=0</code>. Stopping Blackbox itself yields failed scrape, not a measured probe failure. Neither checks freshness or correctness of the stock file.</p>
+<section id="OBS06-lab"><h2>Experiment</h2>
+<p>12 minutes · repository root · core stack and curl. In shell use the saved PROJECT/RUN_START variables. With the six windows already closed, predict what changes when only Blackbox stops.</p>
+<pre tabindex="0"><code>for q in &#x27;delivery_attempts_total&#x27; &#x27;node_cpu_seconds_total{cpu=&quot;0&quot;,mode=&quot;idle&quot;}&#x27; &#x27;probe_success&#x27;; do
+  curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode &quot;query=$q&quot;
+done
+docker compose -p &quot;$PROJECT&quot; stop blackbox
+sleep 5
+curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode &#x27;query=up{job=&quot;readiness&quot;}&#x27;
+curl -fsS http://127.0.0.1:18080/ready
+docker compose -p &quot;$PROJECT&quot; start blackbox
+sleep 5
+curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode &#x27;query=probe_success&#x27;</code></pre>
+<p>The first three queries should return samples (OS counter values vary). The readiness job’s <code>up</code> becomes 0 while direct readiness stays 200, then <code>probe_success</code> returns to 1. If direct readiness fails, the experiment did not leave the worker healthy. No extra resources; keep or tear down as in README.</p>
+</section>
+<section id="OBS06-assessment"><h2>Transfer</h2><p>All application metrics disappear but the Node Exporter and probe remain healthy. What is the most specific next test?</p>
+<details data-object="disclosure" data-source="obs06-answer"><summary>Worked answer</summary><p>Check the application metrics endpoint from the scraper network and inspect target errors. Neither healthy OS counters nor a working readiness path proves that handler is being scraped.</p></details>
+<p><strong>Evidence:</strong> three independent target readings and isolated probe-exporter loss. Next, lay out those distinctions so an operator sees them together.</p></section>

@@ -1,0 +1,15 @@
+local.file_match "delivery" {
+  path_targets = [
+    {"__path__" = "/logs/worker.ndjson", "service" = "delivery", "component" = "worker"},
+    {"__path__" = "/logs/reader.ndjson", "service" = "delivery", "component" = "reader"},
+  ]
+}
+loki.source.file "delivery" {
+  targets    = local.file_match.delivery.targets
+  forward_to = [loki.write.local.receiver]
+}
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

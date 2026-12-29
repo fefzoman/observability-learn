@@ -1,0 +1,7 @@
+{
+  "source": "stock",
+  "start": "2026-01-01T10:00:00Z",
+  "windows": 6,
+  "faults": {"1": "duplicate", "4": "missing"},
+  "delay_window": 3
+}

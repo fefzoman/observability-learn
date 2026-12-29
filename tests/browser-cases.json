@@ -1,0 +1,100 @@
+[
+  {
+    "name": "Start, experiment jump, evidence, and next resume",
+    "steps": [
+      {
+        "op": "click",
+        "selector": "a.primary[href='#OBS01']"
+      },
+      {
+        "op": "visible",
+        "selector": "#OBS01 h1",
+        "value": true
+      },
+      {
+        "op": "click",
+        "selector": "#OBS01 a[href='#OBS01-lab']"
+      },
+      {
+        "op": "visible",
+        "selector": "#OBS01-lab",
+        "value": true
+      },
+      {
+        "op": "click",
+        "selector": "#OBS01 summary"
+      },
+      {
+        "op": "visible",
+        "selector": "#OBS01 details p",
+        "value": true
+      },
+      {
+        "op": "fill",
+        "selector": "#OBS01-progress textarea",
+        "value": "Fixture: 4 of 6"
+      },
+      {
+        "op": "click",
+        "selector": "#OBS01 a[href='#home']"
+      },
+      {
+        "op": "visible",
+        "selector": "#resume[href=\"#OBS01-lab\"]",
+        "value": true
+      },
+      {
+        "op": "click",
+        "selector": "#resume"
+      },
+      {
+        "op": "visible",
+        "selector": "#OBS01-lab",
+        "value": true
+      },
+      {
+        "op": "click",
+        "selector": "#OBS01 [rel=next]"
+      },
+      {
+        "op": "visible",
+        "selector": "#OBS02 h1",
+        "value": true
+      }
+    ]
+  },
+  {
+    "name": "Theme and contents disclosure",
+    "steps": [
+      {
+        "op": "fill",
+        "selector": "#theme",
+        "value": "dark"
+      },
+      {
+        "op": "visible",
+        "selector": "html[data-theme=\"dark\"] #theme",
+        "value": true
+      },
+      {
+        "op": "fill",
+        "selector": "#theme",
+        "value": "light"
+      },
+      {
+        "op": "visible",
+        "selector": "html[data-theme=\"light\"] #theme",
+        "value": true
+      },
+      {
+        "op": "click",
+        "selector": "#menu summary"
+      },
+      {
+        "op": "visible",
+        "selector": "#menu summary",
+        "value": true
+      }
+    ]
+  }
+]

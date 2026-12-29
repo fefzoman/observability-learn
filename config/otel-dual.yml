@@ -1,0 +1,7 @@
+exporters:
+  otlphttp/jaeger:
+    endpoint: http://jaeger:4318
+service:
+  pipelines:
+    traces:
+      exporters: [otlphttp/tempo, otlphttp/jaeger]

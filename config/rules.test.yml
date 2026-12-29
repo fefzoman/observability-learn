@@ -1,0 +1,92 @@
+rule_files: [rules.yml]
+evaluation_interval: 2s
+tests:
+  - interval: 2s
+    input_series:
+      - series: 'up{job="reader",instance="reader:8080"}'
+        values: '1 1 1 1 1 0 0 0 1 1'
+      - series: 'delivery_reader_heartbeat_seconds{job="reader",instance="reader:8080"}'
+        values: '0 2 4 6 8 stale _ _ 16 18'
+      - series: 'delivery_last_window_bad{source="stock",job="reader",instance="reader:8080"}'
+        values: '0 0 1 0 0 stale _ _ 0 0'
+    alert_rule_test:
+      - eval_time: 4s
+        alertname: DeliveryDeadlineMissed
+        exp_alerts:
+          - exp_labels: {source: stock, job: reader, instance: "reader:8080", severity: page}
+            exp_annotations: {summary: "Check the reader's last closed interval and reconcile output."}
+      - eval_time: 6s
+        alertname: DeliveryDeadlineMissed
+        exp_alerts: []
+      - eval_time: 14s
+        alertname: ObserverCoverageLost
+        exp_alerts:
+          - exp_labels: {job: reader, instance: "reader:8080", severity: page}
+            exp_annotations: {summary: "Restore reader coverage; delivery impact is unknown."}
+      - eval_time: 16s
+        alertname: ObserverCoverageLost
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'delivery_windows_total{source="quiet",result="good"}'
+        values: '0+0x5'
+      - series: 'delivery_windows_total{source="stock",result="good"}'
+        values: '0 1 2 0 1 2'
+      - series: 'delivery_windows_total{source="stock",result="invalid"}'
+        values: '0 0 0 0 1 1'
+    promql_expr_test:
+      - expr: 'resets(delivery_windows_total{source="stock",result="good"}[6m])'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{source="stock",result="good"}'
+            value: 1
+      - expr: 'delivery:good_ratio:30m{source="quiet"}'
+        eval_time: 5m
+        exp_samples: []
+      - expr: 'delivery:good_ratio:30m{source="not-configured"}'
+        eval_time: 5m
+        exp_samples: []
+      - expr: 'absent(delivery_windows_total{source="not-configured"})'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{source="not-configured"}'
+            value: 1
+  - interval: 2s
+    alert_rule_test:
+      - eval_time: 4s
+        alertname: ObserverCoverageLost
+        exp_alerts:
+          - exp_labels: {job: reader, severity: page}
+            exp_annotations: {summary: "Restore reader coverage; delivery impact is unknown."}
+  - interval: 1m
+    input_series:
+      - series: 'delivery_windows_total{source="sample",result="good"}'
+        values: '0 4'
+      - series: 'delivery_windows_total{source="sample",result="invalid"}'
+        values: '0 1'
+      - series: 'delivery_windows_total{source="sample",result="missing"}'
+        values: '0 1'
+      - series: 'demo_bucket{le="0.1"}'
+        values: '0 5'
+      - series: 'demo_bucket{le="0.5"}'
+        values: '0 18'
+      - series: 'demo_bucket{le="1"}'
+        values: '0 20'
+      - series: 'demo_bucket{le="+Inf"}'
+        values: '0 20'
+    promql_expr_test:
+      - expr: 'delivery:good_ratio:30m{source="sample"}'
+        eval_time: 1m
+        exp_samples:
+          - labels: 'delivery:good_ratio:30m{source="sample"}'
+            value: 0.6666666666666666
+      - expr: 'irate(delivery_windows_total{source="sample",result="good"}[2m])'
+        eval_time: 1m
+        exp_samples:
+          - labels: '{source="sample",result="good"}'
+            value: 0.06666666666666667
+      - expr: 'round(histogram_quantile(0.95, demo_bucket), 0.001)'
+        eval_time: 1m
+        exp_samples:
+          - labels: '{}'
+            value: 0.75

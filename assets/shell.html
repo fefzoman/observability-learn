@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A practical field course in observing an independent delivery service.">
+<title>Observability engineering · Fieldnotes</title>
+<link rel="stylesheet" href="assets/course.css">
+<script src="assets/progress.js" defer></script>
+<script src="assets/course.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast"><a href="#home" class="brand">observability <span>/</span> fieldnotes</a><a href="#progress">Progress</a><label id="theme-control" hidden>Theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label></header>
+<div class="layout">
+<aside>
+<details id="menu" open><summary>Course contents</summary>
+<nav aria-label="Full course contents"><ol><!--CONTENTS--></ol></nav>
+</details>
+</aside>
+<main id="main" tabindex="-1">
+<article id="home" aria-labelledby="home-title">
+<header class="hero"><p class="eyebrow">Month 2 · 18 modules · Field course</p>
+<h1 id="home-title" tabindex="-1">Did the delivery fail, or did we stop seeing it?</h1>
+<p class="lede">A stock report is due every ten minutes. The worker says it succeeded. The reader sees the wrong IDs. Build the evidence that lets an on-call engineer act on the difference.</p>
+<p class="jump"><a class="primary" href="#OBS01">Start</a><a id="resume" href="#OBS01-lab">Resume: run the six-window ledger</a><a href="#weeks">Week index</a></p>
+</header>
+<h2>Choose your route</h2>
+<label id="order-control" hidden>Resume follows <select id="order"><option value="full">Full course</option><option value="intensive">Intensive weeks</option></select></label>
+<p>Use the contents in order for the complete course. For intensive study, follow the numbered weeks below; return to the plus-marked lessons afterwards. Week 8 builds on the signal and objective work from Weeks 5 and 6.</p>
+<p>Assumed: Python, SQL, Linux processes, HTTP, containers and basic Kubernetes. Observability concepts start from first principles. For the first experiment, use Python 3.10+ and a shell from the repository root. The optional live stack needs a disposable Docker context; no services are required to read this page.</p>
+<section id="weeks"><h2>Intensive path and further study</h2><!--WEEKS--></section>
+<p><a href="#capstone">Integrated incident</a> · <a href="README.md">Lab setup and checks</a></p>
+</article>
+<!--LESSONS-->
+<article id="capstone"><h1 tabindex="-1">Integrated incident</h1><p>Recover the reader's delivery path, not just the worker.</p><p><a href="lab/runbook.md">Runbook and evidence submission</a></p></article>
+<article id="progress"><h1 tabindex="-1">Progress and backups</h1>
+<p>Progress is self-reported. Reserve “Live” for a real observer and backend run, not a fixture or simulation. Notes should not include secrets or production data.</p>
+<div id="backup" hidden><p id="count"></p><button id="export" type="button">Export JSON</button>
+<label>Replace progress from JSON <input id="import" type="file" accept=".json,application/json"></label></div>
+<noscript><p>Progress controls require JavaScript. Lessons and experiments do not.</p></noscript></article>
+</main>
+</div>
+<p id="status" role="status" hidden></p>
+</body>
+</html>

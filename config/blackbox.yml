@@ -1,0 +1,6 @@
+modules:
+  http_ready:
+    prober: http
+    timeout: 900ms
+    http:
+      preferred_ip_protocol: ip4

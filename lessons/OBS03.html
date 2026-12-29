@@ -1,0 +1,15 @@
+<p>Where should the 10:10 batch ID go now that we know we want a counter? In a time-series database the metric name and complete label set identify one series. Samples within that identity are ordered by time; changing a single label creates a different series even if the numeric value is the same. <code>result="invalid"</code> is a bounded category, while <code>interval="2026-01-01T10:10:00Z"</code> grows with every opportunity.</p>
+<h2>Budget identities, not the length of a name</h2>
+<p>For a proposed latency metric, suppose two regions each run four replicas, each exports three outcomes and eight buckets. There can be 2×4×3×8 = 192 simultaneously populated bucket series, plus count and sum per distribution. A batch dimension with 60 distinct values would be 11,520 bucket identities if every combination occurred. Real traffic may only occupy a subset; a short-lived batch label still creates churn and retained index entries after its last sample. Faster scrapes increase samples per active series; shorter retention eventually removes older data but does not prevent active-series pressure.</p>
+<p>Keep environment, bounded source and result on metrics only where aggregation needs them. Drop attempt IDs at instrumentation so every exporter and backend benefits; a blunt metric-relabel drop at ingestion can collapse simultaneously scraped distinct identities into duplicate samples. Put keys on events and span attributes instead, where you can search intentionally. Do not move IDs into Loki stream labels: that recreates the same problem in a different index.</p>
+<section id="OBS03-lab"><h2>Experiment</h2>
+<p>8 minutes · repository root · Python 3.10+. Predict the growth factor when one varying key is added to the same Cartesian product.</p>
+<pre tabindex="0"><code>python3 -m lab.experiments cardinality
+python3 -m lab.experiments cardinality --fault
+python3 -m lab.experiments cardinality
+python3 -m lab.experiments logs --fault</code></pre>
+<p>Expect 192 → 11,520 → 192 distinct bucket series, then five worker keys for six opportunities in the output replay. If the two series budgets are equal, the key was not actually included. Dropping it repairs the budget without erasing interval identities from file events. No retained files; the fixture cleans its own temporary directory.</p>
+</section>
+<section id="OBS03-assessment"><h2>Transfer</h2><p>If you delete just the batch suffix from a metric name which still has a unique attempt label, does it help?</p>
+<details data-object="disclosure" data-source="obs03-answer"><summary>Worked answer</summary><p>No. Each different attempt still changes the complete series identity. Keep the attempt on events and consider a bounded result label on metrics instead.</p></details>
+<p><strong>Evidence:</strong> baseline and changed counts, assumptions about populated combinations, copy of one useful non-metric key. Next, follow an identity through Prometheus.</p></section>

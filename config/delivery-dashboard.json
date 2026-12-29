@@ -1,0 +1,284 @@
+{
+  "title": "Stock delivery · reader and observer",
+  "uid": "delivery",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Demand · closed windows / s",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "delivery-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (source) (rate(delivery_windows_total[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "delivery-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Errors · bad closed windows",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "delivery-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (source) (delivery_windows_total{result!=\"good\"})",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "delivery-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Latency · worker p95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "delivery-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(delivery_attempt_duration_seconds_bucket[1m])))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "delivery-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Saturation · worker busy (1 = yes)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "delivery-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max_over_time(delivery_worker_busy[15s])",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "delivery-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Freshness · seconds since last good",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "delivery-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - (delivery_last_good_timestamp_seconds > 0)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "delivery-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Coverage · reader scrape",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "delivery-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"reader\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "delivery-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Reachability · external HTTP probe",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "delivery-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "probe_success{job=\"readiness\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "delivery-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Coverage · reader loop age",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "delivery-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - delivery_reader_heartbeat_seconds",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "delivery-prom"
+          }
+        }
+      ]
+    }
+  ]
+}

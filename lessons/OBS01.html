@@ -1,0 +1,34 @@
+<p>If the worker says “success” and the stock reader receives the IDs <code>101, 102, 102</code>, which result belongs on the reliability report? Start with the reader. The worker can confirm it finished a command, but the delivery contract is what another component can see, by a deadline, with the expected content.</p>
+<h2>Count the opportunity before inspecting the output</h2>
+<p>The unit is <strong>(source, scheduled UTC interval)</strong>. At 10:00 UTC an independent schedule creates the stock opportunity; at 10:10 it closes. A retry at 10:04 keeps the 10:00 key and gets a new attempt ID. If two attempts succeed this is still at most one good opportunity. If no attempt exists, the independent schedule still contributes one to the denominator. Starting from successful files would erase the missing opportunity entirely.</p>
+<p>A delivery is good if the reader sees exactly one each of <code>101</code>, <code>102</code>, and <code>103</code> before the next interval. At exactly 10:10 it is late, not on time. The bytes alone cannot prove freshness: a perfectly shaped file saved at 09:50 does not satisfy 10:00. Validate the delivered interval and the time of observation separately. Each publication contains a literal <code>report.txt</code> and a <code>receipt.json</code> sidecar with the claimed key and attempt. A same-volume directory rename makes the pair visible together; the reader tests the report bytes, not just the receipt. Line order is irrelevant; membership and multiplicity are not. See the optional C sibling’s <a href="../C-lern/lessons/29-file-records.html#record-trace">seen-ID walkthrough</a>; locally, sorting three strict byte-shaped strings provides the same duplicate check.</p>
+<figure id="diagram-reader" data-object="topology" data-source="reader-boundary">
+<div class="obj-scroll" tabindex="0" role="region" aria-label="Reader boundary diagram"><svg class="obj-svg" role="img" aria-labelledby="reader-title reader-desc" viewBox="0 0 660 205">
+<title id="reader-title">Two independent inputs to the reader</title><desc id="reader-desc">The schedule gives expected keys and deadlines to the reader. The worker publishes a file to the reader; there may be no file. The reader compares the two inputs.</desc>
+<defs><marker id="reader-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto"><path class="arrow" d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect class="node" x="15" y="18" width="158" height="50" rx="6"/><rect class="node" x="15" y="136" width="158" height="50" rx="6"/><rect class="node" x="485" y="75" width="158" height="50" rx="6"/>
+<text x="94" y="49" text-anchor="middle">UTC schedule</text><text x="94" y="167" text-anchor="middle">Worker</text><text x="564" y="105" text-anchor="middle">Independent reader</text>
+<path class="edge" d="M173 43 H438 Q456 43 456 60 V88 H485" marker-end="url(#reader-arrow)"/><text x="223" y="34">Expected keys and deadlines</text>
+<path class="edge" d="M173 161 H438 Q456 161 456 144 V112 H485" marker-end="url(#reader-arrow)"/><text x="223" y="153">File with interval and attempt</text>
+</svg></div><figcaption>The reader does not wait for a success event to decide what should have happened. No file is evidence only if the reader was working.</figcaption></figure>
+<h2>Turn a verdict into three diagnostic signals</h2>
+<p>A <strong>metric</strong> records a numeric measurement: count one closed window as invalid, without tagging the count with the exact interval. A <strong>structured log</strong> records an event: interval 10:10, attempt 1, stage <code>reader</code>, result <code>invalid</code>. A <strong>trace</strong> joins timed operations called spans: for the 10:30 attempt, record time waiting and time publishing. The trace answers where time went, not whether all windows were observed. The evidence that settles delivery still comes from the reader.</p>
+<p>Work all six windows: 10:00 good; 10:10 duplicate, so invalid; 10:20 good; 10:30 delayed but visible before 10:40; 10:40 missing; 10:50 good. Four close good out of six, or 66.7%. HTTP readiness can be 200 through all six because it only reports the process can serve requests. A checked, bad output is not the same as no observation: if the reader cannot run, do not write six “missing” verdicts. Report loss of observer coverage as separate evidence.</p>
+<section id="OBS01-lab"><h2>Experiment · a successful command and a bad delivery</h2>
+<p><strong>8 minutes · repository root · Python 3.10+ and Bash.</strong> Read <a href="lab/scenario.json">the schedule fixture</a>. Predict which non-good row will have an attempt ID. The replay writes real files, reads them independently of the producer’s return value, and uses an illustrative clock: seconds are elapsed since scheduled start, not measured service latency.</p>
+<pre tabindex="0"><code>good=$(mktemp -d)
+bad=$(mktemp -d)
+python3 lab/ledger.py "$bad"
+cat "$bad/1/report.txt"
+cat "$bad/1/receipt.json"
+python3 lab/ledger.py --repair "$good"
+python3 -m unittest discover -s tests -p test_ledger.py
+rm -- "$bad/"*/report.txt "$bad/"*/receipt.json "$good/"*/report.txt "$good/"*/receipt.json
+rmdir -- "$bad/"*/ "$good/"*/ "$bad" "$good"</code></pre>
+<p>The first replay exits successfully but reports <code>4/6 good</code>. At <code>10:10</code> expect <code>1-1</code>, 25 seconds and <code>invalid</code>; at <code>10:40</code> expect <code>-</code>, <code>None</code> and <code>missing</code>. A good result at 10:10 with duplicate bytes would falsify the observer. For recovery the fault-free replay must be <code>6/6 good</code> in a separate directory; never recalculate the original outage away. The tests also reject a correct but stale file and an observation exactly at cutoff. Cleanup removes only the files in the two fresh directories.</p>
+</section>
+<section id="OBS01-assessment"><h2>Transfer · repair at the deadline</h2>
+<p>The duplicate receives a correct retry exactly at 10:20 UTC, and no run was scheduled by the worker for 10:40. Recount and name one signal that can still help explain the duplicate.</p>
+<details data-object="disclosure" data-source="obs01-answer"><summary>Worked answer</summary><p>4/6 still. The retry missed the 10:10 interval cutoff; the independent schedule retains 10:40. Search logs using the 10:10 key to distinguish the two attempts; do not use attempt count as the SLI.</p></details>
+<p><strong>Evidence:</strong> six keys and verdicts, failing bytes, boundary assertion and separate recovery. Mark this a fixture experiment, not live backend coverage. Next, choose numeric instruments that preserve the meaning of those outcomes.</p>
+</section>

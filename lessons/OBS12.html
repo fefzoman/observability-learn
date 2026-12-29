@@ -1,0 +1,26 @@
+<p>The worker published successfully but late in its slot. Was that time spent waiting or writing? A <strong>span</strong> is a timed operation with an ID, a trace ID and optional parent or links. A <strong>trace</strong> groups spans describing one causal execution. Parent/child fits an HTTP caller waiting on a server; links fit an independent consumer that acts later or combines several messages.</p>
+<h2>Two different context boundaries</h2>
+<p>In the HTTP experiment, the client creates <code>readiness.client</code>, injects W3C <code>traceparent</code> into the request, and the server extracts it before creating <code>readiness.server</code>. The header carries a 32-hex trace ID, a 16-hex parent ID and flags, plus a version. Same trace ID alone does not prove parentage: the server’s parent ID should match the client ID.</p>
+<p>The worker writes carrier context into the metadata sidecar, alongside the raw report while its publish span is current. At deadline the independent reader starts its own <code>reader.check</code> trace and adds a link to that publish span. The reader could consume several producers in future; do not represent a link as a parent that artificially forces one shared execution tree. If a record is missing there is intentionally no publish context to extract. A reader result still exists; no trace cannot prove no attempt.</p>
+<figure id="diagram-trace" data-object="topology" data-source="trace-relationships">
+<div class="obj-scroll" tabindex="0" role="region" aria-label="Trace parent and link relationships"><svg class="obj-svg" role="img" aria-labelledby="trace-title trace-desc" viewBox="0 0 660 220">
+<title id="trace-title">Parent and link across different boundaries</title><desc id="trace-desc">The server span is a child of the HTTP client span in one trace. The reader check is in a different trace and links back to the file publisher.</desc>
+<defs><marker id="trace-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto"><path class="arrow" d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect class="node" x="20" y="38" width="180" height="42" rx="6"/><rect class="node" x="460" y="38" width="180" height="42" rx="6"/>
+<rect class="node" x="20" y="156" width="180" height="42" rx="6"/><rect class="node" x="460" y="156" width="180" height="42" rx="6"/>
+<text x="110" y="64" text-anchor="middle">HTTP client</text><text x="550" y="64" text-anchor="middle">HTTP server</text><text x="110" y="182" text-anchor="middle">File publish</text><text x="550" y="182" text-anchor="middle">Reader check</text>
+<path class="edge" d="M200 59 H460" marker-end="url(#trace-arrow)"/><text x="330" y="49" text-anchor="middle">Parent → child · same trace</text>
+<path class="edge" d="M460 177 H200" style="stroke-dasharray:5 4" marker-end="url(#trace-arrow)"/><text x="330" y="167" text-anchor="middle">Link · separate traces</text>
+</svg></div><figcaption>The top arrow points from parent to child. The lower dashed arrow points from the reader’s link back to its referenced span.</figcaption></figure>
+<p>Within one measured worker attempt, a wait of about 2 s with a much shorter publish is evidence for a queue-shaped delay, not a slow filesystem. Compare parent and child intervals; summed span durations can exceed the parent’s duration when children overlap. Treat the code’s synthetic <code>sleep</code> as an injected delay, not as measured queue load.</p>
+<section id="OBS12-lab"><h2>Experiment</h2><p>12 minutes · root · trace profile. Use variables from README. Predict what happens when you make a readiness call without traceparent.</p>
+<pre tabindex="0"><code>docker compose -p &quot;$PROJECT&quot; --profile traces exec -T worker python -m lab.http_trace
+curl -fsS http://127.0.0.1:18080/ready
+docker compose -p &quot;$PROJECT&quot; --profile traces exec -T worker python -m lab.http_trace
+# Use the trace ID printed between 00- and the next dash:
+read -r TRACE
+curl -fsS --max-time 5 -H &#x27;Accept: application/json&#x27; &quot;http://127.0.0.1:13200/api/traces/$TRACE&quot;</code></pre>
+<p>Wait around ten seconds for batch and tail decision before fetching the last trace. Expect HTTP 200 throughout, two named spans with the same trace ID from the instrumented request, and no matching readiness span from the bare curl (this handler only instruments incoming requests carrying context). If the last server span has an unrelated trace ID, propagation failed. The reader uses links instead; find <code>reader.check</code> by service <code>delivery-reader</code> in Grafana Explore and inspect its linked publish context. No new resources; use README teardown.</p></section>
+<section id="OBS12-assessment"><h2>Transfer</h2><p>A consumer combines two independent producer messages. Which parent ID would prove it belongs to both traces?</p>
+<details data-object="disclosure" data-source="obs12-answer"><summary>Worked answer</summary><p>No single parent can do that. Use one span with two links, preserving both contexts. Search application keys separately to validate the business join.</p></details>
+<p><strong>Evidence:</strong> HTTP parent ID, an async link or explicit missing carrier, and an interpretation of queue.wait. Next, move spans through a Collector.</p></section>

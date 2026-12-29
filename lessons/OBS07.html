@@ -1,0 +1,17 @@
+<p>A dashboard can make silence look like success. If a reader scrape stops, should its ratio panel show green zero or an interruption? Start from the decisions: is work due, is output good, and is the observer trustworthy? Grafana queries a data source over time and renders its response; it cannot recover evidence a query erased.</p>
+<h2>Build panels around a causal investigation</h2>
+<p>In <a href="config/delivery-dashboard.json">the provisioned dashboard</a>, demand is closed windows per second, errors are cumulative non-good verdicts, latency is the worker’s approximate p95, and saturation is the maximum observed busy state over 15 seconds. An empty latency panel alongside positive demand can mean the worker never ran; silence in both demand and coverage instead points first to the observer. Sampled busy is only a hint: short attempts can be missed. For a production queue use backlog and age, not only busy.</p>
+<p>Freshness is wall-clock now minus the last verified good read. It has no point before the first good delivery, not an age since 1970. After stopping the reader, the coverage chart falls while the supporting reader series may go stale. Keep nulls disconnected, show seconds explicitly, and retain the independent HTTP probe beside coverage so a healthy green line cannot be mistaken for a good file. Provisioning binds a stable dashboard UID and data-source UID instead of relying on a developer’s local data-source name. See <a href="https://grafana.com/docs/grafana/latest/administration/provisioning/">Grafana provisioning</a>.</p>
+<section id="OBS07-lab"><h2>Experiment</h2>
+<p>15 minutes · root · core stack and browser. Sign in at <a href="http://127.0.0.1:13000/d/delivery">the local dashboard</a> with the fake lab credential from README. Choose Last 15 minutes. Predict which panel will become absent rather than charting zero.</p>
+<pre tabindex="0"><code>docker compose -p &quot;$PROJECT&quot; stop reader
+sleep 12
+curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode &#x27;query=time() - (delivery_last_good_timestamp_seconds &gt; 0)&#x27;
+docker compose -p &quot;$PROJECT&quot; start reader
+sleep 8
+curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode &#x27;query=up{job=&quot;reader&quot;}&#x27;</code></pre>
+<p>During the fault expect a freshness gap and coverage zero with readiness near one; after restart coverage returns but freshness remains absent until the next valid read. A new good value with no observer would falsify the dashboard’s semantics. Add an Explore query for <code>sum by(result)(delivery_windows_total)</code> and compare the legend to the original six-window baseline before a restart. No dashboard edit is required; use README cleanup.</p>
+</section>
+<section id="OBS07-assessment"><h2>Transfer</h2><p>A stakeholder asks to fill freshness gaps with zero, “because zero means no known lag.” What goes wrong?</p>
+<details data-object="disclosure" data-source="obs07-answer"><summary>Worked answer</summary><p>Zero age positively asserts a fresh read now. No sample instead means unknown or no prior good delivery. Preserve null and retain a separate coverage series.</p></details>
+<p><strong>Evidence:</strong> dashboard JSON, effect on freshness and coverage, one operational limitation of the saturation panel. Next, deliver only alerts an operator can act on.</p></section>

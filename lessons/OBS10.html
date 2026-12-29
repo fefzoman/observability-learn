@@ -1,0 +1,20 @@
+<p>What can a log index answer that raw NDJSON cannot answer cheaply at scale? Logstash tails records, tracks file offsets, parses the event time, and delivers documents to Elasticsearch. Elasticsearch maps selected document fields to queryable types. Kibana’s Discover builds queries against a data view; it is not the storage system.</p>
+<h2>Decide how to index before the first write</h2>
+<p><code>interval</code>, <code>source</code> and <code>result</code> are exact keys: map them as <code>keyword</code>, not tokenized text. Map <code>@timestamp</code> to a date for time-picker queries. The lab sets <code>dynamic:false</code> so arbitrary new fields are retained in the source but not automatically indexed. A field can therefore be visible in the document yet unavailable to a term query. The static index template applies to new indices; it does not retrofit existing mappings. File input’s sincedb preserves position; <code>start_position</code> only applies to a new, untracked file. See <a href="https://www.elastic.co/docs/reference/logstash/plugins/plugins-inputs-file">Logstash file input</a>.</p>
+<p>The bootstrap creates a lifecycle policy for one-day deletion of daily lab indices and attaches it by template. Deletion is asynchronously evaluated on index age, not an exact per-document promise. Inspect <code>_ilm/explain</code> to see which policy an index actually received; bounding indices costs fewer resources than allowing a new index per attempt. Keep ingestion stopped until the template is in place. This synthetic-only cluster disables authentication on loopback, not a production recommendation.</p>
+<section id="OBS10-lab"><h2>Experiment</h2>
+<p>20 minutes · root · Docker with the elastic profile images; create a fresh Compose run as in README. Start Elasticsearch and Kibana only, run bootstrap once Elasticsearch responds, then start Logstash before the worker and reader. A few GB of free VM memory are needed.</p>
+<pre tabindex="0"><code>docker compose -p &quot;$PROJECT&quot; --profile elastic up -d elasticsearch kibana
+curl -fsS --max-time 5 http://127.0.0.1:19200/_cluster/health
+bash lab/elastic-bootstrap.sh
+docker compose -p &quot;$PROJECT&quot; --profile elastic up -d logstash
+# Set RUN_START again as in README; run the six-window worker and reader.
+docker compose -p &quot;$PROJECT&quot; up -d worker reader
+curl -fsS --max-time 10 &#x27;http://127.0.0.1:19200/delivery-events-*/_ilm/explain&#x27;
+curl -fsSG &#x27;http://127.0.0.1:19200/delivery-events-*/_search&#x27; --data-urlencode &#x27;q=interval:&quot;wrong&quot; AND component:reader&#x27;
+curl -fsSG &#x27;http://127.0.0.1:19200/delivery-events-*/_search&#x27; --data-urlencode &#x27;q=interval:&quot;2026-01-01T10:10:00Z&quot; AND component:reader&#x27;</code></pre>
+<p>Wait until both the reader writes and Elasticsearch refreshes (repeat the final query after a few seconds). Expect zero hits for wrong and one invalid reader hit for 10:10. If the correct query is empty after ingestion, inspect the file offsets, Logstash output and mappings before broadening it. At <a href="http://127.0.0.1:15601">local Kibana</a> create a data view <code>delivery-events-*</code> using <code>@timestamp</code> and search Discover for <code>component:reader and result:invalid</code> over Last 15 minutes. Tear down this project with <code>--profile elastic</code> as in README.</p>
+</section>
+<section id="OBS10-assessment"><h2>Transfer</h2><p>Can you repair a conflicting field type just by changing the template while keeping the current index?</p>
+<details data-object="disclosure" data-source="obs10-answer"><summary>Worked answer</summary><p>No; fix the template for a new index, validate there, then reindex historical data if needed. Confirm both the live mapping and retention policy.</p></details>
+<p><strong>Evidence:</strong> term hit and negative query, mapping choice and policy attachment. Next compare to a log backend that indexes stream labels rather than every chosen event field.</p></section>

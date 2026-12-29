@@ -1,0 +1,27 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 160
+    spike_limit_mib: 32
+  tail_sampling:
+    decision_wait: 3s
+    num_traces: 200
+    policies:
+      - name: keep-lab-baseline
+        type: always_sample
+  batch:
+    timeout: 1s
+exporters:
+  otlphttp/tempo:
+    endpoint: http://tempo:4318
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, tail_sampling, batch]
+      exporters: [otlphttp/tempo]

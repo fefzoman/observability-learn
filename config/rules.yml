@@ -1,0 +1,24 @@
+groups:
+  - name: delivery
+    rules:
+      - record: delivery:good_ratio:30m
+        expr: |
+          sum by (source) (increase(delivery_windows_total{result="good"}[30m]))
+          / (sum by (source) (increase(delivery_windows_total[30m])) > 0)
+      - alert: DeliveryDeadlineMissed
+        expr: delivery_last_window_bad == 1 and on() (max(up{job="reader"}) == 1) and on() (time() - max(delivery_reader_heartbeat_seconds) < 12)
+        labels: {severity: page}
+        annotations: {summary: "Check the reader's last closed interval and reconcile output."}
+      - alert: ObserverCoverageLost
+        expr: up{job="reader"} == 0 or absent(up{job="reader"}) or (time() - delivery_reader_heartbeat_seconds >= 12) or (up{job="reader"} == 1 unless on(job, instance) delivery_reader_heartbeat_seconds)
+        for: 4s
+        labels: {severity: page}
+        annotations: {summary: "Restore reader coverage; delivery impact is unknown."}
+      - alert: DeliveryFastBurn
+        expr: |
+          (1 - delivery:good_ratio:30m) / 0.005 > 14.4
+          and on(source)
+          (1 - sum by (source) (increase(delivery_windows_total{result="good"}[6h]))
+          / (sum by (source) (increase(delivery_windows_total[6h])) > 0)) / 0.005 > 14.4
+        labels: {severity: review}
+        annotations: {summary: "Budget consumption is high over both lookbacks; check sample volume first."}

@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A practical field course in observing an independent delivery service.">
+<title>Observability engineering · Fieldnotes</title>
+<link rel="stylesheet" href="assets/course.css">
+<script src="assets/progress.js" defer></script>
+<script src="assets/course.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast"><a href="#home" class="brand">observability <span>/</span> fieldnotes</a><a href="#progress">Progress</a><label id="theme-control" hidden>Theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label></header>
+<div class="layout">
+<aside>
+<details id="menu" open><summary>Course contents</summary>
+<nav aria-label="Full course contents"><ol><li class="group">Measure the service</li>
+<li><a href="#OBS01">OBS01 · Telemetry fundamentals</a></li>
+<li><a href="#OBS02">OBS02 · Metric types</a></li>
+<li><a href="#OBS03">OBS03 · Time series and cardinality</a></li>
+<li><a href="#OBS04">OBS04 · Prometheus architecture</a></li>
+<li><a href="#OBS05">OBS05 · PromQL</a></li>
+<li><a href="#OBS06">OBS06 · Exporters and instrumentation</a></li>
+<li class="group">Operate the signals</li>
+<li><a href="#OBS07">OBS07 · Grafana</a></li>
+<li><a href="#OBS08">OBS08 · Alertmanager</a></li>
+<li><a href="#OBS09">OBS09 · Structured logs</a></li>
+<li><a href="#OBS10">OBS10 · Elastic Stack</a></li>
+<li><a href="#OBS11">OBS11 · Loki</a></li>
+<li><a href="#OBS12">OBS12 · Distributed tracing</a></li>
+<li><a href="#OBS13">OBS13 · OpenTelemetry</a></li>
+<li><a href="#OBS14">OBS14 · Jaeger and Tempo</a></li>
+<li class="group">Diagnose and design</li>
+<li><a href="#OBS15">OBS15 · Kubernetes visibility</a></li>
+<li><a href="#OBS16">OBS16 · Application and database signals</a></li>
+<li><a href="#OBS17">OBS17 · SLIs and burn alerts</a></li>
+<li><a href="#OBS18">OBS18 · Scale and cost</a></li></ol></nav>
+</details>
+</aside>
+<main id="main" tabindex="-1">
+<article id="home" aria-labelledby="home-title">
+<header class="hero"><p class="eyebrow">Month 2 · 18 modules · Field course</p>
+<h1 id="home-title" tabindex="-1">Did the delivery fail, or did we stop seeing it?</h1>
+<p class="lede">A stock report is due every ten minutes. The worker says it succeeded. The reader sees the wrong IDs. Build the evidence that lets an on-call engineer act on the difference.</p>
+<p class="jump"><a class="primary" href="#OBS01">Start</a><a id="resume" href="#OBS01-lab">Resume: run the six-window ledger</a><a href="#weeks">Week index</a></p>
+</header>
+<h2>Choose your route</h2>
+<label id="order-control" hidden>Resume follows <select id="order"><option value="full">Full course</option><option value="intensive">Intensive weeks</option></select></label>
+<p>Use the contents in order for the complete course. For intensive study, follow the numbered weeks below; return to the plus-marked lessons afterwards. Week 8 builds on the signal and objective work from Weeks 5 and 6.</p>
+<p>Assumed: Python, SQL, Linux processes, HTTP, containers and basic Kubernetes. Observability concepts start from first principles. For the first experiment, use Python 3.10+ and a shell from the repository root. The optional live stack needs a disposable Docker context; no services are required to read this page.</p>
+<section id="weeks"><h2>Intensive path and further study</h2><h3>Week 5</h3><ul><li><a href="#OBS01">OBS01 · Telemetry fundamentals</a></li><li><a href="#OBS02">OBS02 · Metric types</a></li><li><a href="#OBS03">OBS03 · Time series and cardinality</a></li><li><a href="#OBS04">OBS04 · Prometheus architecture</a></li><li><a href="#OBS05">OBS05 · PromQL</a></li><li><a href="#OBS06">OBS06 · Exporters and instrumentation</a></li><li><a href="#OBS15">OBS15 · Kubernetes visibility</a></li></ul>
+<h3>Week 6</h3><ul><li><a href="#OBS07">OBS07 · Grafana</a></li><li><a href="#OBS08">OBS08 · Alertmanager</a></li><li><a href="#OBS09">OBS09 · Structured logs</a></li><li><a href="#OBS11">OBS11 · Loki</a></li><li><a href="#OBS12">OBS12 · Distributed tracing</a></li><li><a href="#OBS13">OBS13 · OpenTelemetry</a></li><li><a href="#OBS17">OBS17 · SLIs and burn alerts</a></li></ul>
+<h3>Week 8</h3><ul><li><a href="#OBS18">OBS18 · Scale and cost</a></li></ul>
+<h3>Further study (+)</h3><ul><li><a href="#OBS10">OBS10 · Elastic Stack</a></li><li><a href="#OBS14">OBS14 · Jaeger and Tempo</a></li><li><a href="#OBS16">OBS16 · Application and database signals</a></li></ul></section>
+<p><a href="#capstone">Integrated incident</a> · <a href="README.md">Lab setup and checks</a></p>
+</article>
+<article id="OBS01" data-week="5" data-evidence="fixture" aria-labelledby="OBS01-title">
+<header class="hero"><p class="eyebrow">OBS01 · Week 5</p>
+<h1 id="OBS01-title" tabindex="-1">Telemetry fundamentals</h1><p class="lede">Map one delivery to metrics, logs, traces and an independent reader check.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS01-lab">Experiment</a><a href="#OBS01-assessment">Transfer</a><a href="#OBS01-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>If the worker says “success” and the stock reader receives the IDs <code>101, 102, 102</code>, which result belongs on the reliability report? Start with the reader. The worker can confirm it finished a command, but the delivery contract is what another component can see, by a deadline, with the expected content.</p>
+<h2>Count the opportunity before inspecting the output</h2>
+<p>The unit is <strong>(source, scheduled UTC interval)</strong>. At 10:00 UTC an independent schedule creates the stock opportunity; at 10:10 it closes. A retry at 10:04 keeps the 10:00 key and gets a new attempt ID. If two attempts succeed this is still at most one good opportunity. If no attempt exists, the independent schedule still contributes one to the denominator. Starting from successful files would erase the missing opportunity entirely.</p>
+<p>A delivery is good if the reader sees exactly one each of <code>101</code>, <code>102</code>, and <code>103</code> before the next interval. At exactly 10:10 it is late, not on time. The bytes alone cannot prove freshness: a perfectly shaped file saved at 09:50 does not satisfy 10:00. Validate the delivered interval and the time of observation separately. Each publication contains a literal <code>report.txt</code> and a <code>receipt.json</code> sidecar with the claimed key and attempt. A same-volume directory rename makes the pair visible together; the reader tests the report bytes, not just the receipt. Line order is irrelevant; membership and multiplicity are not. See the optional C sibling’s <a href="../C-lern/lessons/29-file-records.html#record-trace">seen-ID walkthrough</a>; locally, sorting three strict byte-shaped strings provides the same duplicate check.</p>
+<figure id="diagram-reader" data-object="topology" data-source="reader-boundary">
+<div class="obj-scroll" tabindex="0" role="region" aria-label="Reader boundary diagram"><svg class="obj-svg" role="img" aria-labelledby="reader-title reader-desc" viewBox="0 0 660 205">
+<title id="reader-title">Two independent inputs to the reader</title><desc id="reader-desc">The schedule gives expected keys and deadlines to the reader. The worker publishes a file to the reader; there may be no file. The reader compares the two inputs.</desc>
+<defs><marker id="reader-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto"><path class="arrow" d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect class="node" x="15" y="18" width="158" height="50" rx="6"/><rect class="node" x="15" y="136" width="158" height="50" rx="6"/><rect class="node" x="485" y="75" width="158" height="50" rx="6"/>
+<text x="94" y="49" text-anchor="middle">UTC schedule</text><text x="94" y="167" text-anchor="middle">Worker</text><text x="564" y="105" text-anchor="middle">Independent reader</text>
+<path class="edge" d="M173 43 H438 Q456 43 456 60 V88 H485" marker-end="url(#reader-arrow)"/><text x="223" y="34">Expected keys and deadlines</text>
+<path class="edge" d="M173 161 H438 Q456 161 456 144 V112 H485" marker-end="url(#reader-arrow)"/><text x="223" y="153">File with interval and attempt</text>
+</svg></div><figcaption>The reader does not wait for a success event to decide what should have happened. No file is evidence only if the reader was working.</figcaption></figure>
+<h2>Turn a verdict into three diagnostic signals</h2>
+<p>A <strong>metric</strong> records a numeric measurement: count one closed window as invalid, without tagging the count with the exact interval. A <strong>structured log</strong> records an event: interval 10:10, attempt 1, stage <code>reader</code>, result <code>invalid</code>. A <strong>trace</strong> joins timed operations called spans: for the 10:30 attempt, record time waiting and time publishing. The trace answers where time went, not whether all windows were observed. The evidence that settles delivery still comes from the reader.</p>
+<p>Work all six windows: 10:00 good; 10:10 duplicate, so invalid; 10:20 good; 10:30 delayed but visible before 10:40; 10:40 missing; 10:50 good. Four close good out of six, or 66.7%. HTTP readiness can be 200 through all six because it only reports the process can serve requests. A checked, bad output is not the same as no observation: if the reader cannot run, do not write six “missing” verdicts. Report loss of observer coverage as separate evidence.</p>
+<section id="OBS01-lab"><h2>Experiment · a successful command and a bad delivery</h2>
+<p><strong>8 minutes · repository root · Python 3.10+ and Bash.</strong> Read <a href="lab/scenario.json">the schedule fixture</a>. Predict which non-good row will have an attempt ID. The replay writes real files, reads them independently of the producer’s return value, and uses an illustrative clock: seconds are elapsed since scheduled start, not measured service latency.</p>
+<pre tabindex="0"><code>good=$(mktemp -d)
+bad=$(mktemp -d)
+python3 lab/ledger.py "$bad"
+cat "$bad/1/report.txt"
+cat "$bad/1/receipt.json"
+python3 lab/ledger.py --repair "$good"
+python3 -m unittest discover -s tests -p test_ledger.py
+rm -- "$bad/"*/report.txt "$bad/"*/receipt.json "$good/"*/report.txt "$good/"*/receipt.json
+rmdir -- "$bad/"*/ "$good/"*/ "$bad" "$good"</code></pre>
+<p>The first replay exits successfully but reports <code>4/6 good</code>. At <code>10:10</code> expect <code>1-1</code>, 25 seconds and <code>invalid</code>; at <code>10:40</code> expect <code>-</code>, <code>None</code> and <code>missing</code>. A good result at 10:10 with duplicate bytes would falsify the observer. For recovery the fault-free replay must be <code>6/6 good</code> in a separate directory; never recalculate the original outage away. The tests also reject a correct but stale file and an observation exactly at cutoff. Cleanup removes only the files in the two fresh directories.</p>
+</section>
+<section id="OBS01-assessment"><h2>Transfer · repair at the deadline</h2>
+<p>The duplicate receives a correct retry exactly at 10:20 UTC, and no run was scheduled by the worker for 10:40. Recount and name one signal that can still help explain the duplicate.</p>
+<details data-object="disclosure" data-source="obs01-answer"><summary>Worked answer</summary><p>4/6 still. The retry missed the 10:10 interval cutoff; the independent schedule retains 10:40. Search logs using the 10:10 key to distinguish the two attempts; do not use attempt count as the SLI.</p></details>
+<p><strong>Evidence:</strong> six keys and verdicts, failing bytes, boundary assertion and separate recovery. Mark this a fixture experiment, not live backend coverage. Next, choose numeric instruments that preserve the meaning of those outcomes.</p>
+</section>
+
+<form id="OBS01-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#home">← Overview</a><a href="#home">Course</a><a rel="next" href="#OBS02">Next: Metric types →</a></nav>
+</article>
+<article id="OBS02" data-week="5" data-evidence="fixture" aria-labelledby="OBS02-title">
+<header class="hero"><p class="eyebrow">OBS02 · Week 5</p>
+<h1 id="OBS02-title" tabindex="-1">Metric types</h1><p class="lede">Select counters, gauges, histograms and summaries for specific questions. Explain resets and aggregation.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS02-lab">Experiment</a><a href="#OBS02-assessment">Transfer</a><a href="#OBS02-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>After the six-window replay, what should increase when the worker retries: attempts, opportunities, or both? Choose instruments by the operation that changes the measurement, not the graph you want. You already know the reader's unit from <a href="#OBS01">OBS01</a>; this lesson separates event totals, current state and distributions.</p>
+<h2>Four instruments, four kinds of evidence</h2>
+<p>A <strong>counter</strong> accumulates events until the process resets. Increment <code>delivery_attempts_total</code> on entry to work; increment <code>delivery_windows_total</code> only at closure, with the reader’s result. The first answers how much work was attempted, the second how many independent obligations closed. A <strong>gauge</strong> samples current state: <code>delivery_worker_busy</code> is 1 while the sole worker holds its slot, 0 when it releases it. Summing samples of that gauge does not count requests. In a sampled monitoring system an entire short job can happen between two scrapes.</p>
+<p>A <strong>histogram</strong> accumulates observations into buckets; each boundary includes observations at or below it. Workers using the same boundary set can add bucket counters before estimating a percentile. A <strong>summary</strong> may calculate quantiles client-side and export them as estimates for that process over its configured lookback. Averaging a fast worker’s p95 with a busy worker’s p95 destroys the weighting and loses information about both distributions. Both classic histograms and summaries may expose a count and sum: with nonnegative durations their rates can be divided to recover a mean across workers. This course uses classic histograms so you can see what was merged. See <a href="https://prometheus.io/docs/practices/histograms/">Prometheus histogram and summary guidance</a>.</p>
+<h2>Derive the result from scraped samples</h2>
+<p>At 0, 10, 20 and 30 seconds one counter reports 90, 110, 4, 14. The naïve difference is −76. Prometheus can infer a reset from the decrease and count 20 + 4 + 10 = 34 observed increments, for 34/30 ≈ 1.13 per second across those sample times. It cannot recover increments between the last pre-reset scrape and the actual reset. <code>rate()</code> additionally extrapolates toward the range boundaries; do not confuse the hand derivation with exact evaluation of an arbitrary range.</p>
+<p>For twenty durations the cumulative buckets 0.1→5, 0.5→18, 1→20, +Inf→20 place rank 19 in (0.5, 1]. Assuming uniform spacing within that bucket puts p95 halfway through, at 0.75 s. If both slow observations are actually 0.99 s the exported buckets are unchanged: this is an estimate, not the original data.</p>
+<section id="OBS02-lab"><h2>Experiment</h2>
+<p>10 minutes · repository root · Python 3.10+. This fixture changes only the process lifetime, not the amount of work observed. Predict whether the corrected rate changes.</p>
+<pre tabindex="0"><code>python3 -m lab.experiments metrics
+python3 -m lab.experiments metrics --fault
+python3 -m lab.experiments metrics</code></pre>
+<p>Both runs estimate 1.13/s; the fault run alone has a negative raw difference. If reset-adjusted rate is negative, the derivation is wrong. The last run removes the restart and should recover raw delta 34. No files are written. When the stack is running, use <code>curl -fsS http://127.0.0.1:18080/metrics</code> to find raw live bucket counters; do not expect the fixture’s values.</p>
+</section>
+<section id="OBS02-assessment"><h2>Transfer</h2><p>Instance A goes 100 → 3; B goes 20 → 130. Why can summing before reset correction lose a reset?</p>
+<details data-object="disclosure" data-source="obs02-answer"><summary>Worked answer</summary><p>The total 120 → 133 does not decrease. Separate reset correction preserves 3 + 110 observed increments; correcting only the total keeps 13. Rate each counter before aggregation.</p></details>
+<p><strong>Evidence:</strong> raw counters, corrected calculation, the bucket containing rank 19. Next, learn what makes counters separate series in the first place.</p></section>
+
+<form id="OBS02-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS01">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS03">Next: Time series and cardinality →</a></nav>
+</article>
+<article id="OBS03" data-week="5" data-evidence="fixture" aria-labelledby="OBS03-title">
+<header class="hero"><p class="eyebrow">OBS03 · Week 5</p>
+<h1 id="OBS03-title" tabindex="-1">Time series and cardinality</h1><p class="lede">Estimate series growth. Move batch IDs from labels into structured events.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS03-lab">Experiment</a><a href="#OBS03-assessment">Transfer</a><a href="#OBS03-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>Where should the 10:10 batch ID go now that we know we want a counter? In a time-series database the metric name and complete label set identify one series. Samples within that identity are ordered by time; changing a single label creates a different series even if the numeric value is the same. <code>result="invalid"</code> is a bounded category, while <code>interval="2026-01-01T10:10:00Z"</code> grows with every opportunity.</p>
+<h2>Budget identities, not the length of a name</h2>
+<p>For a proposed latency metric, suppose two regions each run four replicas, each exports three outcomes and eight buckets. There can be 2×4×3×8 = 192 simultaneously populated bucket series, plus count and sum per distribution. A batch dimension with 60 distinct values would be 11,520 bucket identities if every combination occurred. Real traffic may only occupy a subset; a short-lived batch label still creates churn and retained index entries after its last sample. Faster scrapes increase samples per active series; shorter retention eventually removes older data but does not prevent active-series pressure.</p>
+<p>Keep environment, bounded source and result on metrics only where aggregation needs them. Drop attempt IDs at instrumentation so every exporter and backend benefits; a blunt metric-relabel drop at ingestion can collapse simultaneously scraped distinct identities into duplicate samples. Put keys on events and span attributes instead, where you can search intentionally. Do not move IDs into Loki stream labels: that recreates the same problem in a different index.</p>
+<section id="OBS03-lab"><h2>Experiment</h2>
+<p>8 minutes · repository root · Python 3.10+. Predict the growth factor when one varying key is added to the same Cartesian product.</p>
+<pre tabindex="0"><code>python3 -m lab.experiments cardinality
+python3 -m lab.experiments cardinality --fault
+python3 -m lab.experiments cardinality
+python3 -m lab.experiments logs --fault</code></pre>
+<p>Expect 192 → 11,520 → 192 distinct bucket series, then five worker keys for six opportunities in the output replay. If the two series budgets are equal, the key was not actually included. Dropping it repairs the budget without erasing interval identities from file events. No retained files; the fixture cleans its own temporary directory.</p>
+</section>
+<section id="OBS03-assessment"><h2>Transfer</h2><p>If you delete just the batch suffix from a metric name which still has a unique attempt label, does it help?</p>
+<details data-object="disclosure" data-source="obs03-answer"><summary>Worked answer</summary><p>No. Each different attempt still changes the complete series identity. Keep the attempt on events and consider a bounded result label on metrics instead.</p></details>
+<p><strong>Evidence:</strong> baseline and changed counts, assumptions about populated combinations, copy of one useful non-metric key. Next, follow an identity through Prometheus.</p></section>
+
+<form id="OBS03-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS02">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS04">Next: Prometheus architecture →</a></nav>
+</article>
+<article id="OBS04" data-week="5" data-evidence="live" aria-labelledby="OBS04-title">
+<header class="hero"><p class="eyebrow">OBS04 · Week 5</p>
+<h1 id="OBS04-title" tabindex="-1">Prometheus architecture</h1><p class="lede">Trace discovery, scrape, ingestion, storage, retention and rule evaluation.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS04-lab">Experiment</a><a href="#OBS04-assessment">Transfer</a><a href="#OBS04-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>Two minutes ago the reader exported a value; now the query is empty. Where can it have disappeared? Follow from target discovery to evaluation. In <a href="config/prometheus.yml">the lab configuration</a> static discovery supplies addresses. Target relabeling transforms discovery metadata before any HTTP request. Prometheus then pulls the exposition, parses samples, attaches target labels such as <code>job</code> and <code>instance</code>, and appends each time/value pair to local storage.</p>
+<h2>A scrape failure is itself an observation</h2>
+<p>At one successful scrape, <code>up{job="reader"}=1</code> and the reader’s own counters arrive. If that same target is unreachable at the next scrape, Prometheus emits <code>up=0</code> rather than inventing negative outcomes. Stale series cease to appear in instant vectors in normal staleness handling; a range may still include historical samples. If discovery removes the target altogether, eventually even <code>up</code> may be absent. No target and target down require different investigations, but both jeopardize coverage.</p>
+<p>Incoming samples are queryable from the head of the local time-series database; the write-ahead log supports recovery of recent samples, and historical blocks are compacted and deleted under configured retention. Rules evaluate at their own cadence; a recording rule stores derived samples and an alerting rule turns matching label sets into alert instances. A rule evaluation is not synchronous with each arriving sample. The lab uses two-second intervals for local visibility, not as a production sizing recommendation. See <a href="https://prometheus.io/docs/prometheus/latest/storage/">Prometheus local storage</a> and <a href="https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/">recording rules</a>.</p>
+<section id="OBS04-lab"><h2>Experiment</h2>
+<p>10 minutes · repository root · running core stack (README), curl, and its saved PROJECT/RUN_START variables. Predict whether stopping the reader changes worker readiness. Run after the six-window schedule closes so you do not destroy the baseline.</p>
+<pre tabindex="0"><code>curl -fsS http://127.0.0.1:19090/api/v1/targets
+docker compose -p &quot;$PROJECT&quot; stop reader
+sleep 10
+curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode &#x27;query=up{job=&quot;reader&quot;}&#x27;
+curl -fsS http://127.0.0.1:18080/ready
+docker compose -p &quot;$PROJECT&quot; start reader
+sleep 8
+curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode &#x27;query=up{job=&quot;reader&quot;}&#x27;</code></pre>
+<p>Find <code>health:"up"</code> in the target response before the fault; timestamps and scrape durations vary. Expect the instant <code>value</code> sample to fall to "0" then return to "1", while worker says <code>ready</code>. If both fail, you did not isolate the reader. Recovered scrape coverage does not backfill missed windows. No extra resources; use README teardown if not continuing.</p>
+</section>
+<section id="OBS04-assessment"><h2>Transfer</h2><p>You removed the reader target from discovery instead. Why is up == 0 insufficient?</p>
+<details data-object="disclosure" data-source="obs04-answer"><summary>Worked answer</summary><p>An equality without a comparison modifier filters existing series. If there is no matching series there is nothing to filter; combine it with an explicit absence check.</p></details>
+<p><strong>Evidence:</strong> target health, zero and recovered up samples, worker readiness. Next, use label-aware queries and handle absent results explicitly.</p></section>
+
+<form id="OBS04-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option><option value="live">Live, independently observed</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS03">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS05">Next: PromQL →</a></nav>
+</article>
+<article id="OBS05" data-week="5" data-evidence="fixture" aria-labelledby="OBS05-title">
+<header class="hero"><p class="eyebrow">OBS05 · Week 5</p>
+<h1 id="OBS05-title" tabindex="-1">PromQL</h1><p class="lede">Calculate rates, ratios and histogram quantiles. Test empty denominators and absent series.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS05-lab">Experiment</a><a href="#OBS05-assessment">Transfer</a><a href="#OBS05-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>Why does a quiet system show no ratio instead of 100% success? PromQL’s instant vector is a set of labeled samples at an evaluation time; a range vector carries the history for each identity. A binary operation normally pairs compatible label sets and drops unmatched entries. If you divide results grouped by source but keep a result label on only one side, you can accidentally drop all pairs. Collapse both sides to the same intended identity first.</p>
+<h2>Compute a rate, ratio and quantile from different inputs</h2>
+<p>For raw samples 0 → 1 → 2 → 0 → 1 → 2 at minute steps, <code>resets(...[6m])</code> at minute five sees one reset. The observed counter increase is 4 over 300 s, before extrapolation. Compute rates per series first, then sum by source. The <a href="config/rules.yml">30-minute good-ratio rule</a> does that logically with <code>increase()</code>, which is a rate multiplied by window length. For four good and two bad exact reader verdicts the arithmetic is 4/6; extrapolated counter increases are approximate and should not replace the auditable ledger.</p>
+<p><code>sum by (source) (...)</code> makes both sides comparable; <code>&gt; 0</code> without <code>bool</code> filters out zero denominators and preserves positive values, it does not replace them with ones. Six observed bad windows can yield a valid zero ratio. Zero closed windows yields no ratio. Absence of the source entirely also yields no ratio, so inspect the denominator and coverage independently rather than turning either case into success with <code>or vector(1)</code>.</p>
+<p>For latency, <code>histogram_quantile(0.95, sum by (le) (rate(delivery_attempt_duration_seconds_bucket[1m])))</code> aggregates reset-corrected cumulative counts without discarding the boundary label <code>le</code>. The resulting quantile interpolates within a bucket as in OBS02. It is not the most recent job duration, and no observations cannot yield a meaningful percentile. Consult <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/">PromQL functions</a> for extrapolation and bucket behavior.</p>
+<section id="OBS05-lab"><h2>Experiment</h2>
+<p>12 minutes · repository root · Docker with the pinned Prometheus image pulled. Promtool evaluates fixed inputs without a running stack. Predict the number of results for an absent source and a present but idle source.</p>
+<pre tabindex="0"><code>make verify-rules
+tmp=$(mktemp -d)
+cp config/rules.yml config/rules.test.yml &quot;$tmp/&quot;
+sed &#x27;s/value: 1$/value: 2/&#x27; config/rules.test.yml &gt; &quot;$tmp/rules.test.yml&quot;
+docker run --rm --network none -v &quot;$tmp:/cfg:ro&quot; -w /cfg --entrypoint /bin/promtool prom/prometheus:v3.5.0 test rules rules.test.yml
+cp config/rules.test.yml &quot;$tmp/rules.test.yml&quot;
+docker run --rm --network none -v &quot;$tmp:/cfg:ro&quot; -w /cfg --entrypoint /bin/promtool prom/prometheus:v3.5.0 test rules rules.test.yml
+rm -- &quot;$tmp/rules.yml&quot; &quot;$tmp/rules.test.yml&quot;
+rmdir -- &quot;$tmp&quot;</code></pre>
+<p>Expect <code>SUCCESS</code>, a failure with the wrong reset/absence value, then <code>SUCCESS</code> again. A passing mutated run falsifies the test’s sensitivity. Check the difference between the two empty ratios with <code>absent()</code>; do not label the fixture a real delivery.</p>
+</section>
+<section id="OBS05-assessment"><h2>Transfer</h2><p>The buckets look identical after grouping but you accidentally dropped le. Can p95 still be recovered?</p>
+<details data-object="disclosure" data-source="obs05-answer"><summary>Worked answer</summary><p>No. Without each cumulative boundary the input no longer encodes where rank 95% falls. Recompute from per-boundary rates, aligned across worker replicas.</p></details>
+<p><strong>Evidence:</strong> reset, idle and absent rules tested, plus the changed-answer failure. Next, collect evidence from outside the application process.</p></section>
+
+<form id="OBS05-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS04">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS06">Next: Exporters and instrumentation →</a></nav>
+</article>
+<article id="OBS06" data-week="5" data-evidence="live" aria-labelledby="OBS06-title">
+<header class="hero"><p class="eyebrow">OBS06 · Week 5</p>
+<h1 id="OBS06-title" tabindex="-1">Exporters and instrumentation</h1><p class="lede">Scrape application metrics, Node Exporter and Blackbox Exporter. Compare internal and external evidence.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS06-lab">Experiment</a><a href="#OBS06-assessment">Transfer</a><a href="#OBS06-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>Can a successful HTTP probe coexist with a stopped exporter or a missing file? Yes: instrumentation observes state inside the application; an exporter translates another system’s state into a scrape endpoint, and a probe initiates a transaction from a particular observer. Their boundaries matter more than their names.</p>
+<h2>Trace each polling request</h2>
+<p>Prometheus scrapes <code>worker:8080/metrics</code> for attempt data. It scrapes <code>node:9100/metrics</code> for OS counters such as CPU time. In this disposable stack Node Exporter runs without host mounts; it sees the namespaces and procfs available to that container, commonly from the Linux VM on macOS. It is not a complete inventory of the Mac host. Compare with the Linux sibling’s <a href="../linux/05-linux-processes.html#7-file-descriptors-and-pipes-a-processs-connections">process I/O boundaries</a>: a listener, its process and the filesystem are distinct resources.</p>
+<p>For readiness, Prometheus saves the original address into <code>__param_target</code>, copies that value into the instance label, and overwrites the scrape address with <code>blackbox:9115</code>. Blackbox then issues its own HTTP request and returns <code>probe_success</code>. A healthy scrape of a failed probe can yield <code>up=1</code>, <code>probe_success=0</code>. Stopping Blackbox itself yields failed scrape, not a measured probe failure. Neither checks freshness or correctness of the stock file.</p>
+<section id="OBS06-lab"><h2>Experiment</h2>
+<p>12 minutes · repository root · core stack and curl. In shell use the saved PROJECT/RUN_START variables. With the six windows already closed, predict what changes when only Blackbox stops.</p>
+<pre tabindex="0"><code>for q in &#x27;delivery_attempts_total&#x27; &#x27;node_cpu_seconds_total{cpu=&quot;0&quot;,mode=&quot;idle&quot;}&#x27; &#x27;probe_success&#x27;; do
+  curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode &quot;query=$q&quot;
+done
+docker compose -p &quot;$PROJECT&quot; stop blackbox
+sleep 5
+curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode &#x27;query=up{job=&quot;readiness&quot;}&#x27;
+curl -fsS http://127.0.0.1:18080/ready
+docker compose -p &quot;$PROJECT&quot; start blackbox
+sleep 5
+curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode &#x27;query=probe_success&#x27;</code></pre>
+<p>The first three queries should return samples (OS counter values vary). The readiness job’s <code>up</code> becomes 0 while direct readiness stays 200, then <code>probe_success</code> returns to 1. If direct readiness fails, the experiment did not leave the worker healthy. No extra resources; keep or tear down as in README.</p>
+</section>
+<section id="OBS06-assessment"><h2>Transfer</h2><p>All application metrics disappear but the Node Exporter and probe remain healthy. What is the most specific next test?</p>
+<details data-object="disclosure" data-source="obs06-answer"><summary>Worked answer</summary><p>Check the application metrics endpoint from the scraper network and inspect target errors. Neither healthy OS counters nor a working readiness path proves that handler is being scraped.</p></details>
+<p><strong>Evidence:</strong> three independent target readings and isolated probe-exporter loss. Next, lay out those distinctions so an operator sees them together.</p></section>
+
+<form id="OBS06-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option><option value="live">Live, independently observed</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS05">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS07">Next: Grafana →</a></nav>
+</article>
+<article id="OBS07" data-week="6" data-evidence="live" aria-labelledby="OBS07-title">
+<header class="hero"><p class="eyebrow">OBS07 · Week 6</p>
+<h1 id="OBS07-title" tabindex="-1">Grafana</h1><p class="lede">Build a dashboard for demand, errors, latency, saturation, freshness and coverage.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS07-lab">Experiment</a><a href="#OBS07-assessment">Transfer</a><a href="#OBS07-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>A dashboard can make silence look like success. If a reader scrape stops, should its ratio panel show green zero or an interruption? Start from the decisions: is work due, is output good, and is the observer trustworthy? Grafana queries a data source over time and renders its response; it cannot recover evidence a query erased.</p>
+<h2>Build panels around a causal investigation</h2>
+<p>In <a href="config/delivery-dashboard.json">the provisioned dashboard</a>, demand is closed windows per second, errors are cumulative non-good verdicts, latency is the worker’s approximate p95, and saturation is the maximum observed busy state over 15 seconds. An empty latency panel alongside positive demand can mean the worker never ran; silence in both demand and coverage instead points first to the observer. Sampled busy is only a hint: short attempts can be missed. For a production queue use backlog and age, not only busy.</p>
+<p>Freshness is wall-clock now minus the last verified good read. It has no point before the first good delivery, not an age since 1970. After stopping the reader, the coverage chart falls while the supporting reader series may go stale. Keep nulls disconnected, show seconds explicitly, and retain the independent HTTP probe beside coverage so a healthy green line cannot be mistaken for a good file. Provisioning binds a stable dashboard UID and data-source UID instead of relying on a developer’s local data-source name. See <a href="https://grafana.com/docs/grafana/latest/administration/provisioning/">Grafana provisioning</a>.</p>
+<section id="OBS07-lab"><h2>Experiment</h2>
+<p>15 minutes · root · core stack and browser. Sign in at <a href="http://127.0.0.1:13000/d/delivery">the local dashboard</a> with the fake lab credential from README. Choose Last 15 minutes. Predict which panel will become absent rather than charting zero.</p>
+<pre tabindex="0"><code>docker compose -p &quot;$PROJECT&quot; stop reader
+sleep 12
+curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode &#x27;query=time() - (delivery_last_good_timestamp_seconds &gt; 0)&#x27;
+docker compose -p &quot;$PROJECT&quot; start reader
+sleep 8
+curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode &#x27;query=up{job=&quot;reader&quot;}&#x27;</code></pre>
+<p>During the fault expect a freshness gap and coverage zero with readiness near one; after restart coverage returns but freshness remains absent until the next valid read. A new good value with no observer would falsify the dashboard’s semantics. Add an Explore query for <code>sum by(result)(delivery_windows_total)</code> and compare the legend to the original six-window baseline before a restart. No dashboard edit is required; use README cleanup.</p>
+</section>
+<section id="OBS07-assessment"><h2>Transfer</h2><p>A stakeholder asks to fill freshness gaps with zero, “because zero means no known lag.” What goes wrong?</p>
+<details data-object="disclosure" data-source="obs07-answer"><summary>Worked answer</summary><p>Zero age positively asserts a fresh read now. No sample instead means unknown or no prior good delivery. Preserve null and retain a separate coverage series.</p></details>
+<p><strong>Evidence:</strong> dashboard JSON, effect on freshness and coverage, one operational limitation of the saturation panel. Next, deliver only alerts an operator can act on.</p></section>
+
+<form id="OBS07-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option><option value="live">Live, independently observed</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS06">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS08">Next: Alertmanager →</a></nav>
+</article>
+<article id="OBS08" data-week="6" data-evidence="live" aria-labelledby="OBS08-title">
+<header class="hero"><p class="eyebrow">OBS08 · Week 6</p>
+<h1 id="OBS08-title" tabindex="-1">Alertmanager</h1><p class="lede">Route, group, deduplicate and inhibit alerts. Rehearse firing and recovery locally.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS08-lab">Experiment</a><a href="#OBS08-assessment">Transfer</a><a href="#OBS08-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>When should a missed delivery interrupt a person rather than add a graph point? The latest closed bad window merits an immediate reconcile/backfill decision while the evidence is fresh. Observer loss merits restoring the reader or switching to a trusted fallback; do not page someone to repair all deliveries based on silence alone.</p>
+<h2>Routing happens after evaluation</h2>
+<p>Prometheus evaluates an alert expression per output label set. A true result may sit pending for <code>for</code> before it fires. Alertmanager receives that state, routes by labels, groups compatible instances, and controls how often it sends notifications. Group wait lets related alerts arrive; the group interval governs updates, and repeat interval governs unchanged notifications. Deduplication is notification state, not removal of duplicate data records. A resolved notification says the expression cleared, not that an operator verified all customer data.</p>
+<p>In <a href="config/alertmanager.yml">the local route</a>, firing and resolved go to a bounded HTTP receiver. <code>ObserverCoverageLost</code> inhibits <code>DeliveryDeadlineMissed</code> in this single-source project when overlapping; it doesn’t erase the latter from Prometheus. In a multi-source system require matching scope in inhibition so one failed observer cannot suppress unrelated incidents. The Prometheus rule also gates on coverage to avoid treating stale reader outcomes as newly observed failures. Different detection, grouping, and resend clocks explain why a graph can change before a notification. See <a href="https://prometheus.io/docs/alerting/latest/configuration/">Alertmanager configuration</a>.</p>
+<section id="OBS08-lab"><h2>Experiment</h2>
+<p>12 minutes · root · running core stack. Prefer a fresh project to see the duplicate, repaired next window, missing window and its next good window. Wait 65 seconds after RUN_START, then stop only reader. Predict the alert names before viewing logs.</p>
+<pre tabindex="0"><code>docker compose -p &quot;$PROJECT&quot; logs --no-color receiver
+docker compose -p &quot;$PROJECT&quot; stop reader
+sleep 12
+docker compose -p &quot;$PROJECT&quot; logs --no-color --tail 8 receiver
+docker compose -p &quot;$PROJECT&quot; start reader
+sleep 12
+docker compose -p &quot;$PROJECT&quot; logs --no-color --tail 8 receiver</code></pre>
+<p>Expect firing and resolved notices for <code>DeliveryDeadlineMissed</code> during six windows; after reader stop look for firing <code>ObserverCoverageLost</code>, then resolved after reader recovery. A startup coverage notification may also appear while Prometheus starts before the reader; compare timestamps to distinguish it from the deliberate stop. Receiver evidence has a status, group labels and an array of alert members. Timestamps vary. Coverage firing while the worker is still HTTP 200 is the independent fault control. If you see a data page newly firing from a stopped observer, check heartbeat gating and label scope. Retain sanitized evidence before the README teardown.</p>
+</section>
+<section id="OBS08-assessment"><h2>Transfer</h2><p>Why does increasing group_wait above a short fault sometimes prevent any page?</p>
+<details data-object="disclosure" data-source="obs08-answer"><summary>Worked answer</summary><p>The condition can resolve before the first grouped notification is released. Timing choices must respect the action window; delayed notification is not the same as delayed detection.</p></details>
+<p><strong>Evidence:</strong> receiver firing/recovery payloads for both alert names, plus the next human action for each. Next, recover the exact failing interval from events.</p></section>
+
+<form id="OBS08-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option><option value="live">Live, independently observed</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS07">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS09">Next: Structured logs →</a></nav>
+</article>
+<article id="OBS09" data-week="6" data-evidence="live" aria-labelledby="OBS09-title">
+<header class="hero"><p class="eyebrow">OBS09 · Week 6</p>
+<h1 id="OBS09-title" tabindex="-1">Structured logs</h1><p class="lede">Correlate UTC timestamps, source, interval, attempt, stage and result across components.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS09-lab">Experiment</a><a href="#OBS09-assessment">Transfer</a><a href="#OBS09-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>The alert reports a miss; can you locate the attempt without making interval a metric label? Make logs one JSON object per line. Separate <code>ts</code> (UTC event time) from <code>interval</code> (the obligation’s scheduled key), because retries and late reads occur after start; a single ambiguous “timestamp” cannot represent both. Include component, source, interval, attempt, stage and result. Use a trace ID where available, not as a substitute for the business key.</p>
+<h2>Join by key, compare by event role</h2>
+<p>At 10:10 the worker logs a successful publish and the reader logs <code>invalid</code>. Those are not contradictory: the worker asserts it wrote bytes and the reader asserts they violate the contract. For 10:40, the reader logs <code>missing</code> with <code>attempt="-"</code> (no observed attempt), even if the worker logged a skipped publication. A high-resolution wall clock helps align sources but clock skew and ingestion delays can reorder events. Trace context establishes a causal relationship; explicit interval semantics establish a business relationship.</p>
+<p>NDJSON is framing, not just pretty printing: one physical line is one event, with embedded newlines escaped by the JSON encoder. Avoid logging raw private records, tokens or arbitrary labels. Preserve a bounded stage/result taxonomy and distinguish malformed data from missing telemetry; log absence alone is not independent proof of absence of a delivery.</p>
+<section id="OBS09-lab"><h2>Experiment</h2>
+<p>10 minutes · root · core stack, Python. After all six windows close, join worker and reader stdout for one interval. Fault is the duplicate; recovery is a later good window.</p>
+<pre tabindex="0"><code>docker compose -p &quot;$PROJECT&quot; logs --no-color --no-log-prefix worker reader |
+  python3 -c &#x27;import json,sys; [print(e[&quot;component&quot;],e[&quot;attempt&quot;],e[&quot;stage&quot;],e[&quot;result&quot;]) for e in map(json.loads,sys.stdin) if e.get(&quot;interval&quot;)==&quot;2026-01-01T10:10:00Z&quot;]&#x27;
+docker compose -p &quot;$PROJECT&quot; logs --no-color --no-log-prefix worker reader |
+  python3 -c &#x27;import json,sys; [print(e[&quot;component&quot;],e[&quot;attempt&quot;],e[&quot;stage&quot;],e[&quot;result&quot;]) for e in map(json.loads,sys.stdin) if e.get(&quot;interval&quot;)==&quot;2026-01-01T10:20:00Z&quot;]&#x27;</code></pre>
+<p>Predict <code>worker 1-1 publish written</code> paired with <code>reader 1-1 check invalid</code>, then both stages good in meaning at 10:20 (<code>written</code>, <code>good</code>). An absent reader line is not a passing match; check schedule or exporter health. No new files; retained logs are synthetic and scoped to the lab project.</p>
+</section>
+<section id="OBS09-assessment"><h2>Transfer</h2><p>A retry arrives at 10:22 with interval 10:10. Filtering wall-clock events to the 10:10–10:20 range loses it. How do you find it?</p>
+<details data-object="disclosure" data-source="obs09-answer"><summary>Worked answer</summary><p>Filter interval and source explicitly, query a wide enough event-time range, and separate attempts. A late retry can explain impact without clearing the historical miss.</p></details>
+<p><strong>Evidence:</strong> paired events with the key, attempt, stage and result. Next choose a backend; the intensive path goes directly to Loki.</p></section>
+
+<form id="OBS09-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option><option value="live">Live, independently observed</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS08">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS10">Next: Elastic Stack →</a></nav>
+</article>
+<article id="OBS10" data-week="+" data-evidence="live" aria-labelledby="OBS10-title">
+<header class="hero"><p class="eyebrow">OBS10 · + Further study</p>
+<h1 id="OBS10-title" tabindex="-1">Elastic Stack</h1><p class="lede">Ingest through Logstash, choose Elasticsearch mappings, search in Kibana and set retention.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS10-lab">Experiment</a><a href="#OBS10-assessment">Transfer</a><a href="#OBS10-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>What can a log index answer that raw NDJSON cannot answer cheaply at scale? Logstash tails records, tracks file offsets, parses the event time, and delivers documents to Elasticsearch. Elasticsearch maps selected document fields to queryable types. Kibana’s Discover builds queries against a data view; it is not the storage system.</p>
+<h2>Decide how to index before the first write</h2>
+<p><code>interval</code>, <code>source</code> and <code>result</code> are exact keys: map them as <code>keyword</code>, not tokenized text. Map <code>@timestamp</code> to a date for time-picker queries. The lab sets <code>dynamic:false</code> so arbitrary new fields are retained in the source but not automatically indexed. A field can therefore be visible in the document yet unavailable to a term query. The static index template applies to new indices; it does not retrofit existing mappings. File input’s sincedb preserves position; <code>start_position</code> only applies to a new, untracked file. See <a href="https://www.elastic.co/docs/reference/logstash/plugins/plugins-inputs-file">Logstash file input</a>.</p>
+<p>The bootstrap creates a lifecycle policy for one-day deletion of daily lab indices and attaches it by template. Deletion is asynchronously evaluated on index age, not an exact per-document promise. Inspect <code>_ilm/explain</code> to see which policy an index actually received; bounding indices costs fewer resources than allowing a new index per attempt. Keep ingestion stopped until the template is in place. This synthetic-only cluster disables authentication on loopback, not a production recommendation.</p>
+<section id="OBS10-lab"><h2>Experiment</h2>
+<p>20 minutes · root · Docker with the elastic profile images; create a fresh Compose run as in README. Start Elasticsearch and Kibana only, run bootstrap once Elasticsearch responds, then start Logstash before the worker and reader. A few GB of free VM memory are needed.</p>
+<pre tabindex="0"><code>docker compose -p &quot;$PROJECT&quot; --profile elastic up -d elasticsearch kibana
+curl -fsS --max-time 5 http://127.0.0.1:19200/_cluster/health
+bash lab/elastic-bootstrap.sh
+docker compose -p &quot;$PROJECT&quot; --profile elastic up -d logstash
+# Set RUN_START again as in README; run the six-window worker and reader.
+docker compose -p &quot;$PROJECT&quot; up -d worker reader
+curl -fsS --max-time 10 &#x27;http://127.0.0.1:19200/delivery-events-*/_ilm/explain&#x27;
+curl -fsSG &#x27;http://127.0.0.1:19200/delivery-events-*/_search&#x27; --data-urlencode &#x27;q=interval:&quot;wrong&quot; AND component:reader&#x27;
+curl -fsSG &#x27;http://127.0.0.1:19200/delivery-events-*/_search&#x27; --data-urlencode &#x27;q=interval:&quot;2026-01-01T10:10:00Z&quot; AND component:reader&#x27;</code></pre>
+<p>Wait until both the reader writes and Elasticsearch refreshes (repeat the final query after a few seconds). Expect zero hits for wrong and one invalid reader hit for 10:10. If the correct query is empty after ingestion, inspect the file offsets, Logstash output and mappings before broadening it. At <a href="http://127.0.0.1:15601">local Kibana</a> create a data view <code>delivery-events-*</code> using <code>@timestamp</code> and search Discover for <code>component:reader and result:invalid</code> over Last 15 minutes. Tear down this project with <code>--profile elastic</code> as in README.</p>
+</section>
+<section id="OBS10-assessment"><h2>Transfer</h2><p>Can you repair a conflicting field type just by changing the template while keeping the current index?</p>
+<details data-object="disclosure" data-source="obs10-answer"><summary>Worked answer</summary><p>No; fix the template for a new index, validate there, then reindex historical data if needed. Confirm both the live mapping and retention policy.</p></details>
+<p><strong>Evidence:</strong> term hit and negative query, mapping choice and policy attachment. Next compare to a log backend that indexes stream labels rather than every chosen event field.</p></section>
+
+<form id="OBS10-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option><option value="live">Live, independently observed</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS09">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS11">Next: Loki →</a></nav>
+</article>
+<article id="OBS11" data-week="6" data-evidence="live" aria-labelledby="OBS11-title">
+<header class="hero"><p class="eyebrow">OBS11 · Week 6</p>
+<h1 id="OBS11-title" tabindex="-1">Loki</h1><p class="lede">Collect logs, choose bounded labels and use LogQL to isolate an affected interval.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS11-lab">Experiment</a><a href="#OBS11-assessment">Transfer</a><a href="#OBS11-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>When the interval changes every ten minutes, what should Loki index? A <strong>stream</strong> groups entries with identical stream labels. Alloy discovers the two NDJSON files, tails complete lines, and sends batches to Loki. The backend indexes low-cardinality labels to find streams, then scans the selected lines and applies pipeline filters. A parsed field available at query time is not automatically an indexed label.</p>
+<h2>Select the streams first, then inspect content</h2>
+<p>In <a href="config/config.alloy">the file collection config</a>, <code>service="delivery"</code> and <code>component="reader"</code> narrow to one reader log file. <code>| json</code> turns a line into queryable fields; <code>| interval="..." | result="invalid"</code> filters just the disputed interval. Querying the worker with the same result condition returns nothing because the publisher reports <code>written</code>. That contrast distinguishes an instrumentation question from a filter mistake.</p>
+<p>In this configuration ingestion uses the collector’s read time, while <code>ts</code> remains in the payload. Reading historical files later shifts where their entries appear on the Loki timeline; payload time is the right cross-component comparison. Alloy tracks read offsets; when it resumes the same file it need not reread from byte zero. Losing that state may duplicate entries. In production pair a bounded set of labels with rotation, durable positions and a deliberate event timestamp policy. See <a href="https://grafana.com/docs/alloy/latest/reference/components/loki/loki.source.file/">Alloy file source</a> and <a href="https://grafana.com/docs/loki/latest/query/log_queries/">Loki queries</a>.</p>
+<section id="OBS11-lab"><h2>Experiment</h2><p>12 minutes · root · core stack started with the logs profile. Predict whether the duplicate is found with the worker or reader selector.</p>
+<pre tabindex="0"><code>for c in worker reader; do
+  curl -fsSG --max-time 5 http://127.0.0.1:13100/loki/api/v1/query_range     --data-urlencode &quot;query={service=&quot;delivery&quot;,component=&quot;$c&quot;} | json | interval=&quot;2026-01-01T10:10:00Z&quot; | result=&quot;invalid&quot;&quot;
+done
+curl -fsSG --max-time 5 http://127.0.0.1:13100/loki/api/v1/query_range   --data-urlencode &#x27;query={service=&quot;delivery&quot;,component=&quot;reader&quot;} | json | interval=&quot;2026-01-01T10:20:00Z&quot; | result=&quot;good&quot;&#x27;</code></pre>
+<p>Expect an empty worker result, one reader hit at 10:10, then the independent good result at 10:20. Entries include a variable nanosecond ingestion timestamp and the original JSON line. If none arrive, read Alloy logs and check the experiment is within Loki’s query time range; do not declare a delivery outage from Collector silence. No extra resources; teardown with the logs profile when done.</p></section>
+<section id="OBS11-assessment"><h2>Transfer</h2><p>Should you promote interval to a stream label to make one search faster if each worker emits only a few lines per interval?</p>
+<details data-object="disclosure" data-source="obs11-answer"><summary>Worked answer</summary><p>No: it makes many tiny streams and raises churn. Narrow on service/component/time first, and extract interval within those candidate lines.</p></details>
+<p><strong>Evidence:</strong> one negative and two positive queries, stream labels and event fields separated. Next, time the path rather than just order its lines.</p></section>
+
+<form id="OBS11-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option><option value="live">Live, independently observed</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS10">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS12">Next: Distributed tracing →</a></nav>
+</article>
+<article id="OBS12" data-week="6" data-evidence="live" aria-labelledby="OBS12-title">
+<header class="hero"><p class="eyebrow">OBS12 · Week 6</p>
+<h1 id="OBS12-title" tabindex="-1">Distributed tracing</h1><p class="lede">Propagate context through HTTP and link asynchronous producer and consumer operations.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS12-lab">Experiment</a><a href="#OBS12-assessment">Transfer</a><a href="#OBS12-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>The worker published successfully but late in its slot. Was that time spent waiting or writing? A <strong>span</strong> is a timed operation with an ID, a trace ID and optional parent or links. A <strong>trace</strong> groups spans describing one causal execution. Parent/child fits an HTTP caller waiting on a server; links fit an independent consumer that acts later or combines several messages.</p>
+<h2>Two different context boundaries</h2>
+<p>In the HTTP experiment, the client creates <code>readiness.client</code>, injects W3C <code>traceparent</code> into the request, and the server extracts it before creating <code>readiness.server</code>. The header carries a 32-hex trace ID, a 16-hex parent ID and flags, plus a version. Same trace ID alone does not prove parentage: the server’s parent ID should match the client ID.</p>
+<p>The worker writes carrier context into the metadata sidecar, alongside the raw report while its publish span is current. At deadline the independent reader starts its own <code>reader.check</code> trace and adds a link to that publish span. The reader could consume several producers in future; do not represent a link as a parent that artificially forces one shared execution tree. If a record is missing there is intentionally no publish context to extract. A reader result still exists; no trace cannot prove no attempt.</p>
+<figure id="diagram-trace" data-object="topology" data-source="trace-relationships">
+<div class="obj-scroll" tabindex="0" role="region" aria-label="Trace parent and link relationships"><svg class="obj-svg" role="img" aria-labelledby="trace-title trace-desc" viewBox="0 0 660 220">
+<title id="trace-title">Parent and link across different boundaries</title><desc id="trace-desc">The server span is a child of the HTTP client span in one trace. The reader check is in a different trace and links back to the file publisher.</desc>
+<defs><marker id="trace-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto"><path class="arrow" d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect class="node" x="20" y="38" width="180" height="42" rx="6"/><rect class="node" x="460" y="38" width="180" height="42" rx="6"/>
+<rect class="node" x="20" y="156" width="180" height="42" rx="6"/><rect class="node" x="460" y="156" width="180" height="42" rx="6"/>
+<text x="110" y="64" text-anchor="middle">HTTP client</text><text x="550" y="64" text-anchor="middle">HTTP server</text><text x="110" y="182" text-anchor="middle">File publish</text><text x="550" y="182" text-anchor="middle">Reader check</text>
+<path class="edge" d="M200 59 H460" marker-end="url(#trace-arrow)"/><text x="330" y="49" text-anchor="middle">Parent → child · same trace</text>
+<path class="edge" d="M460 177 H200" style="stroke-dasharray:5 4" marker-end="url(#trace-arrow)"/><text x="330" y="167" text-anchor="middle">Link · separate traces</text>
+</svg></div><figcaption>The top arrow points from parent to child. The lower dashed arrow points from the reader’s link back to its referenced span.</figcaption></figure>
+<p>Within one measured worker attempt, a wait of about 2 s with a much shorter publish is evidence for a queue-shaped delay, not a slow filesystem. Compare parent and child intervals; summed span durations can exceed the parent’s duration when children overlap. Treat the code’s synthetic <code>sleep</code> as an injected delay, not as measured queue load.</p>
+<section id="OBS12-lab"><h2>Experiment</h2><p>12 minutes · root · trace profile. Use variables from README. Predict what happens when you make a readiness call without traceparent.</p>
+<pre tabindex="0"><code>docker compose -p &quot;$PROJECT&quot; --profile traces exec -T worker python -m lab.http_trace
+curl -fsS http://127.0.0.1:18080/ready
+docker compose -p &quot;$PROJECT&quot; --profile traces exec -T worker python -m lab.http_trace
+# Use the trace ID printed between 00- and the next dash:
+read -r TRACE
+curl -fsS --max-time 5 -H &#x27;Accept: application/json&#x27; &quot;http://127.0.0.1:13200/api/traces/$TRACE&quot;</code></pre>
+<p>Wait around ten seconds for batch and tail decision before fetching the last trace. Expect HTTP 200 throughout, two named spans with the same trace ID from the instrumented request, and no matching readiness span from the bare curl (this handler only instruments incoming requests carrying context). If the last server span has an unrelated trace ID, propagation failed. The reader uses links instead; find <code>reader.check</code> by service <code>delivery-reader</code> in Grafana Explore and inspect its linked publish context. No new resources; use README teardown.</p></section>
+<section id="OBS12-assessment"><h2>Transfer</h2><p>A consumer combines two independent producer messages. Which parent ID would prove it belongs to both traces?</p>
+<details data-object="disclosure" data-source="obs12-answer"><summary>Worked answer</summary><p>No single parent can do that. Use one span with two links, preserving both contexts. Search application keys separately to validate the business join.</p></details>
+<p><strong>Evidence:</strong> HTTP parent ID, an async link or explicit missing carrier, and an interpretation of queue.wait. Next, move spans through a Collector.</p></section>
+
+<form id="OBS12-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option><option value="live">Live, independently observed</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS11">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS13">Next: OpenTelemetry →</a></nav>
+</article>
+<article id="OBS13" data-week="6" data-evidence="live" aria-labelledby="OBS13-title">
+<header class="hero"><p class="eyebrow">OBS13 · Week 6</p>
+<h1 id="OBS13-title" tabindex="-1">OpenTelemetry</h1><p class="lede">Instrument a Python worker and configure Collector receivers, processors, sampling and exporters.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS13-lab">Experiment</a><a href="#OBS13-assessment">Transfer</a><a href="#OBS13-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>The Python process emitted a span and the backend says “not found.” At which pipeline stage could evidence have disappeared? The SDK makes spans, buffers ended spans in its batch processor, and exports OTLP HTTP requests to the Collector. The Collector receiver accepts a signal, processors limit memory, decide sampling and batch work, and exporters talk to the backend. Enabling a component in config does not enable it in a signal pipeline; wiring under <code>service.pipelines</code> matters.</p>
+<h2>Trace delivery has its own capacity and clock</h2>
+<p><a href="lab/service.py">The worker</a> sets a service resource and attaches the interval as an attribute, not as a metric label. It exports the span after its context exits. The <a href="config/otel.yml">Collector</a> queues received spans for a three-second tail-sampling decision and retains every trace in the baseline. This is a memory-buffered observation window, not a guarantee all late spans are present. In contrast, head sampling decides at trace start and cannot choose on a later error. Production tail sampling needs spans for a trace routed to the same decision maker and capacity estimates for in-flight traces.</p>
+<p>Budget each buffer and failure mode: a blocked exporter can retry transient errors, yet dropped data or partial traces are still possible. A healthy application route does not prove delivery of telemetry. A memory limiter preceding the sampling buffer bounds stress, but changing it below load is a diagnostic fault, not a correctness fix. For Python setup compare <a href="https://opentelemetry.io/docs/languages/python/instrumentation/">OpenTelemetry instrumentation</a>, and for processors see <a href="https://opentelemetry.io/docs/collector/configuration/">Collector configuration</a>.</p>
+<section id="OBS13-lab"><h2>Experiment</h2><p>15 minutes · root · trace profile with Tempo, saved PROJECT/RUN_START, curl. Establish a known-good trace using OBS12. Use a stop/start fault to test export without changing delivery.</p>
+<pre tabindex="0"><code>docker compose -p &quot;$PROJECT&quot; --profile traces stop otel
+docker compose -p &quot;$PROJECT&quot; --profile traces exec -T worker python -m lab.http_trace
+sleep 8
+docker compose -p &quot;$PROJECT&quot; --profile traces start otel
+docker compose -p &quot;$PROJECT&quot; --profile traces logs --tail 12 otel
+docker compose -p &quot;$PROJECT&quot; --profile traces exec -T worker python -m lab.http_trace</code></pre>
+<p>During the stop a new client ID prints alongside HTTP 200, with SDK exporter diagnostics. Fetch that ID as in OBS12: a new missing trace is expected once the SDK attempt has expired, not necessarily an erasure of any prior traces. After repair wait for batching and retrieve the <em>new</em> ID, confirming two spans. If the supposed fault ID returns a full trace, check the actual endpoint and Collector state. Cleanup is README teardown.</p></section>
+<section id="OBS13-assessment"><h2>Transfer</h2><p>Why does a long decision delay not alone guarantee complete traces?</p>
+<details data-object="disclosure" data-source="obs13-answer"><summary>Worked answer</summary><p>Spans may be dropped upstream, arrive through different Collector decision makers, or arrive later than any fixed delay. A trace search is limited by this pipeline, not just by work that happened.</p></details>
+<p><strong>Evidence:</strong> SDK endpoint and configured processors, one missing and one retrieved trace, HTTP unchanged. Next, optionally compare backend queries or continue to Week 5 Kubernetes and the SLI.</p></section>
+
+<form id="OBS13-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option><option value="live">Live, independently observed</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS12">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS14">Next: Jaeger and Tempo →</a></nav>
+</article>
+<article id="OBS14" data-week="+" data-evidence="live" aria-labelledby="OBS14-title">
+<header class="hero"><p class="eyebrow">OBS14 · + Further study</p>
+<h1 id="OBS14-title" tabindex="-1">Jaeger and Tempo</h1><p class="lede">Compare the same slow trace in two backends. Explain a missing span.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS14-lab">Experiment</a><a href="#OBS14-assessment">Transfer</a><a href="#OBS14-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>Does a different backend change the work represented by a trace? Tempo and Jaeger should both show the same timing facts when the same Collector fans out the same spans. Tempo is accessed here by trace ID or via Grafana Explore, Jaeger by trace ID in its own UI. The storage models and query interfaces differ; matching trace IDs and span IDs remove UI sorting from the comparison.</p>
+<h2>Use a slow trace as a specimen</h2>
+<p>The compare profile extends the baseline Collector config with two OTLP HTTP destinations. The slow 10:30 run should have one root <code>delivery</code>, a long <code>queue.wait</code>, and <code>publish</code>. A separate <code>reader.check</code> may link back; absence from the worker trace is intentional. If a worker child is missing in both backends, check span creation and Collector sampling before blaming storage. If present in only one, check that exporter’s errors, protocol and backend retention. Tempo keeps local blocks briefly; Jaeger’s memory storage is bounded and lost on restart. See <a href="https://grafana.com/docs/grafana/latest/datasources/tempo/query-editor/">Tempo query types</a> and <a href="https://www.jaegertracing.io/docs/1.62/deployment/">Jaeger 1.62 deployment</a>.</p>
+<section id="OBS14-lab"><h2>Experiment</h2><p>15 minutes · root · explicitly run a new project with traces and compare profiles and TRACE_ENDPOINT=http://collector-dual:4318 (README). Wait for delivery and batching. Predict which backend retains the old trace after replacing the in-memory Jaeger container.</p>
+<pre tabindex="0"><code>TRACE=$(docker compose -p &quot;$PROJECT&quot; logs --no-color --no-log-prefix worker |
+  python3 -c &#x27;import json,sys; print(next(e[&quot;trace_id&quot;] for e in map(json.loads,sys.stdin) if e.get(&quot;interval&quot;)==&quot;2026-01-01T10:30:00Z&quot;))&#x27;)
+curl -fsS --max-time 5 -H &#x27;Accept: application/json&#x27; &quot;http://127.0.0.1:13200/api/traces/$TRACE&quot;
+curl -fsS --max-time 5 &quot;http://127.0.0.1:16686/api/traces/$TRACE&quot;
+docker compose -p &quot;$PROJECT&quot; --profile compare restart jaeger
+curl -sS --max-time 5 -o /dev/null -w &#x27;%{http_code}
+&#x27; &quot;http://127.0.0.1:16686/api/traces/$TRACE&quot;
+curl -fsS --max-time 5 &quot;http://127.0.0.1:13200/api/traces/$TRACE&quot; &gt;/dev/null</code></pre>
+<p>Use <a href="http://127.0.0.1:16686">Jaeger UI</a> or the JSON to check span IDs and the roughly 2 s wait (Jaeger durations in microseconds, Tempo OTLP timestamps in ns). After restart wait for Jaeger to accept HTTP; old ID should be missing there while still present in Tempo. To prove recovery, send new windows in a fresh compare project and find the new slow ID in both; do not expect lost memory to reappear. Tear down with both profiles enabled.</p></section>
+<section id="OBS14-assessment"><h2>Transfer</h2><p>Both backends show only the worker’s root, but each UI has another trace for reader.check. Which observation is the anomaly?</p>
+<details data-object="disclosure" data-source="obs14-answer"><summary>Worked answer</summary><p>The reader’s separate trace is expected. Missing same-trace queue and publish spans in both backends indicates a shared upstream issue until the evidence distinguishes another cause.</p></details>
+<p><strong>Evidence:</strong> matching ID and durations, asymmetric trace loss and fresh trace recovery. Next, compare runtime evidence when a workload is scheduled by Kubernetes.</p></section>
+
+<form id="OBS14-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option><option value="live">Live, independently observed</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS13">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS15">Next: Kubernetes visibility →</a></nav>
+</article>
+<article id="OBS15" data-week="5" data-evidence="live" aria-labelledby="OBS15-title">
+<header class="hero"><p class="eyebrow">OBS15 · Week 5</p>
+<h1 id="OBS15-title" tabindex="-1">Kubernetes visibility</h1><p class="lede">Correlate restarts, requests, limits, throttling, EndpointSlices and rollout events.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS15-lab">Experiment</a><a href="#OBS15-assessment">Transfer</a><a href="#OBS15-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>Are healthy replicas proof that a rollout can publish files? A Kubernetes Pod wraps processes; a readiness probe gates service traffic, a liveness probe can restart a container, and deployment rollout status tracks controller progress. None directly checks interval correctness. Compare the sibling Kubernetes lesson’s <a href="../k8s-learn/modules/control-loop/linux-and-containers/index.html#kernel">node/kernel boundary</a> and the local proof below.</p>
+<h2>Correlate endpoints and resource limits</h2>
+<p>A deployment changes a Pod template, producing a new ReplicaSet and replacement pods. The service selects Pods with labels, and the EndpointSlice controller maintains addresses and readiness conditions. If readiness is false, an address can still appear with <code>ready:false</code>; listing addresses alone is not proof of eligibility. Watch rollout events, restart counts and readiness conditions together. Do not recycle a Pod before inspecting the previous container’s termination state and logs.</p>
+<p>CPU requests influence scheduling and relative shares, not a guaranteed latency. A CPU limit imposes a quota; a sustained runnable workload above it can be throttled instead of killed. For example 100m corresponds to roughly one tenth of a CPU on average; with a 100 ms period a CPU-bound task gets around 10 ms per period. The exact period and evidence depend on the node configuration. Memory limits can lead to an OOM kill; that is a different mechanism with different evidence. On cgroup v2, compare <code>nr_throttled</code> and <code>throttled_usec</code> before and after load, rather than guessing CPU contention from a readiness event. See <a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/">resource management</a> and <a href="https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/">EndpointSlices</a>.</p>
+<section id="OBS15-lab"><h2>Experiment</h2><p>20 minutes · root · only an owned, disposable local Kubernetes context; set CTX to that context explicitly, not your default. The tiny stock-readiness fixture isolates the Kubernetes mechanism (not a real interval reader). Stop on failed namespace creation; do not use a namespace owned by anyone else.</p>
+<pre tabindex="0"><code>NS=&quot;obslab-$(date +%s)-$$&quot;
+kubectl --context=&quot;$CTX&quot; create namespace &quot;$NS&quot;
+k() { kubectl --context=&quot;$CTX&quot; -n &quot;$NS&quot; --request-timeout=40s &quot;$@&quot;; }
+k apply -f lab/kubernetes.yaml
+k rollout status deployment/stock-visibility --timeout=90s
+k get pods,endpointslices -o wide
+k exec deploy/stock-visibility -- sh -c &#x27;cat /sys/fs/cgroup/cpu.stat; timeout 3 sh -c &quot;while :; do :; done&quot;; cat /sys/fs/cgroup/cpu.stat&#x27;
+k patch deploy stock-visibility --type=json -p=&#x27;[{&quot;op&quot;:&quot;replace&quot;,&quot;path&quot;:&quot;/spec/template/spec/containers/0/readinessProbe/httpGet/path&quot;,&quot;value&quot;:&quot;/absent&quot;}]&#x27;
+k get pods,endpointslices -w
+# Stop the watch with Ctrl-C after the new Pod is unready, then:
+k get events --sort-by=.lastTimestamp
+k get pods -o custom-columns=&#x27;NAME:.metadata.name,READY:.status.containerStatuses[0].ready,RESTARTS:.status.containerStatuses[0].restartCount&#x27;
+k rollout undo deploy/stock-visibility
+k rollout status deploy/stock-visibility --timeout=90s
+k get endpointslices -o yaml
+kubectl --context=&quot;$CTX&quot; delete namespace &quot;$NS&quot; --timeout=60s</code></pre>
+<p>Predict throttling increases under the bounded spin on a cgroup v2 worker. On other layouts find the actual CPU controller; do not assume failure if the file is absent. The broken readiness path creates an unready new Pod while the old Pod remains eligible during a normal one-replica rolling update. Restarts should stay zero because liveness is unchanged. If restarts rise, inspect Last State rather than blaming the readiness probe. Undo should leave a ready endpoint. Clean only the namespace just created.</p></section>
+<section id="OBS15-assessment"><h2>Transfer</h2><p>After a bad rollout, the old Pod still serves and its CPU is low. Can the rollout be stuck while service probes pass?</p>
+<details data-object="disclosure" data-source="obs15-answer"><summary>Worked answer</summary><p>Yes. Probe traffic may still go to the old ready Pod; rollout progress depends on the new Pod becoming ready. Correlate new Pod readiness, events and EndpointSlice membership instead of only querying the Service.</p></details>
+<p><strong>Evidence:</strong> cgroup counter deltas (or explicitly unavailable), ready/unready endpoints, restart count, rollback. Next isolate latency inside a data operation.</p></section>
+
+<form id="OBS15-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option><option value="live">Live, independently observed</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS14">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS16">Next: Application and database signals →</a></nav>
+</article>
+<article id="OBS16" data-week="+" data-evidence="live" aria-labelledby="OBS16-title">
+<header class="hero"><p class="eyebrow">OBS16 · + Further study</p>
+<h1 id="OBS16-title" tabindex="-1">Application and database signals</h1><p class="lede">Separate database lock waits, pool saturation, queue delay and execution time.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS16-lab">Experiment</a><a href="#OBS16-assessment">Transfer</a><a href="#OBS16-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>A two-second gap precedes publish. Is it queue delay, a busy pool, or contention after acquiring a database connection? Time each boundary separately: queue delay is from eligibility to worker pickup; pool wait is checkout start to acquired handle; SQL execution begins after checkout, and may itself wait for a database lock. If a trace only times the outer method, all four causes produce the same apparent duration.</p>
+<h2>Separate correct replay from fast replay</h2>
+<p>The three-record stock file is not the transaction fixture. In <a href="lab/replay.sql">this SQL experiment</a> ten distinct keys carry amounts 1–10, total 55. Identical retries of keys 2, 4, and 8 act as no-ops. Primary-key uniqueness alone would silently swallow a conflicting retry if the application blindly uses <code>DO NOTHING</code>; a trigger rejects different values for an already-committed key. In a real multi-writer system keep conflict detection inside the transaction boundary to avoid a check-then-write race.</p>
+<p>Work through a timeline: eligibility at 0 ms, worker pickup at 50, connection checkout at 150, lock acquired at 350, commit at 370. That yields 50 ms queue, 100 ms pool, 200 ms lock and 20 ms remaining execution/commit. The outer 370 ms sample alone cannot rank causes. In the supplied SQLite lab the writer lock is database-wide, not a PostgreSQL row lock. A second connection cannot write even though its query is a no-op on successful execution. See <a href="https://www.sqlite.org/lang_transaction.html">SQLite transactions</a> for <code>BEGIN IMMEDIATE</code> behavior.</p>
+<section id="OBS16-lab"><h2>Experiment</h2><p>12 minutes · root · Python 3.11+ (SQLite exception codes). Predict whether the identical retry runs while the other connection holds a write transaction.</p>
+<pre tabindex="0"><code>python3 -m lab.database
+python3 -m lab.database --clear</code></pre>
+<p>Expect <code>SQLite busy after ~0.20s</code> followed by <code>conflicting retry</code> and <code>rows, total: (10, 55)</code>. The recovery run admits the identical retry but still rejects the conflict and preserves (10, 55). If it accepts amount 99 or grows to 11 rows, replay is broken, not merely slow. Connections and the database are temporary. For a real service record wait/usage at checkout and lock waits in database-native views; do not interpret the SQLite experiment as evidence of pool saturation.</p></section>
+<section id="OBS16-assessment"><h2>Transfer</h2><p>A timeout happens before a connection object exists while the server reports no lock waits. Which span should grow?</p>
+<details data-object="disclosure" data-source="obs16-answer"><summary>Worked answer</summary><p>Checkout should grow, not execution. Confirm pool occupancy, queue length and acquisition time before tuning SQL. Conversely an acquired connection waiting on a lock can indirectly exhaust the pool.</p></details>
+<p><strong>Evidence:</strong> replay counts, conflicting retry rejection, bounded contention and repaired writer. Next use independent closed obligations to define an objective.</p></section>
+
+<form id="OBS16-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option><option value="live">Live, independently observed</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS15">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS17">Next: SLIs and burn alerts →</a></nav>
+</article>
+<article id="OBS17" data-week="6" data-evidence="fixture" aria-labelledby="OBS17-title">
+<header class="hero"><p class="eyebrow">OBS17 · Week 6</p>
+<h1 id="OBS17-title" tabindex="-1">SLIs and burn alerts</h1><p class="lede">Count closed intervals independently. Compare a direct sparse deadline alert with multiwindow burn alerts.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS17-lab">Experiment</a><a href="#OBS17-assessment">Transfer</a><a href="#OBS17-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>Why can a 99.5% objective generate a page after one miss even though the monthly budget is not exhausted? An SLI measures a particular user outcome; the objective states its acceptable fraction. An alert policy answers when action is useful, not whether the objective has already failed. Each closed window contributes once if it was independently observed; separately record coverage against the expected schedule so a missing observer does not quietly improve the fraction.</p>
+<h2>Budget, burn rate, and sparse windows</h2>
+<p>Thirty days of ten-minute intervals is 30×24×6 = 4,320. The allowed bad fraction is 0.005, or 21.6 intervals. You cannot have a fractional bad window, so 21 bad gives 4,299/4,320 ≈ 99.514%, while 22 gives 4,298/4,320 ≈ 99.491%. Do not round the displayed percent before comparing. A burn rate of 1× means current error fraction equals the budget fraction. A 10% observed error fraction is burning at 20×.</p>
+<p>In a very busy system a long window confirms sustained budget consumption, and a short window confirms the problem continues. For constant demand, 14.4× sustained for one hour spends 14.4/720 = 2% of a 30-day budget; six hours at the same rate spends 12%, so the supplied 30m/6h rule is a teaching comparison, not a prescribed production page threshold. Here at most three opportunities land in 30 minutes. One miss out of three gives 66.7× even though two windows were good. A direct bad-deadline page can instead make the reconciliation decision explicit; budget alerts work better with a meaningful sample volume and coverage gating. The burn alert is labeled review, not page. See <a href="https://sre.google/workbook/alerting-on-slos/">the SRE Workbook discussion of alerting on SLOs</a>.</p>
+<p>When the exporter loses coverage, do not treat the missing measurement as a fourth good or third bad window. Escalate observation loss and reconcile against independent receipts. This demo exporter keeps counters in memory, so preserve the original reader log before restarting it; production needs durable, idempotent verdicts for a compliance ledger.</p>
+<section id="OBS17-lab"><h2>Experiment</h2><p>12 minutes · root · Python and Prometheus image for the rule fixtures. Predict whether one more bad interval crosses the threshold even when percentages rounded to one decimal look the same.</p>
+<pre tabindex="0"><code>python3 -m lab.experiments budget
+python3 -m lab.experiments budget --fault
+make verify-rules
+python3 -m lab.experiments budget</code></pre>
+<p>Expect <code>bad=21</code> meets true, <code>bad=22</code> meets false, then true again for the separate repaired case. The original 22-bad period remains failed. If both pass, check rounding or the inequality. Rule fixtures separately demonstrate firing/recovery, cold absence and zero traffic. Optional live evidence: use OBS08’s isolated observer stop to prove the page boundary. No retained files.</p></section>
+<section id="OBS17-assessment"><h2>Transfer</h2><p>Six windows close: four good, one invalid, one unknown because the observer stopped. Is 80% a complete reliability statement?</p>
+<details data-object="disclosure" data-source="obs17-answer"><summary>Worked answer</summary><p>It is 4/5 among observed windows with only 5/6 coverage. The actual outcome could be 4/6 or 5/6; preserve the uncertainty and reconcile the unknown before reporting a final SLI.</p></details>
+<p><strong>Evidence:</strong> 21-vs-22 arithmetic, direct versus burn-page decision, unknown denominator policy. Next, trade off telemetry cost against preserving that evidence.</p></section>
+
+<form id="OBS17-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS16">← Previous</a><a href="#home">Course</a><a rel="next" href="#OBS18">Next: Scale and cost →</a></nav>
+</article>
+<article id="OBS18" data-week="8" data-evidence="fixture" aria-labelledby="OBS18-title">
+<header class="hero"><p class="eyebrow">OBS18 · Week 8</p>
+<h1 id="OBS18-title" tabindex="-1">Scale and cost</h1><p class="lede">Measure telemetry volume and test a retention, sampling or label change against diagnostic coverage.</p>
+<nav class="jump" aria-label="In this lesson"><a href="#OBS18-lab">Experiment</a><a href="#OBS18-assessment">Transfer</a><a href="#OBS18-progress" class="record" hidden>Record evidence</a></nav></header>
+<p>If you halve telemetry, can you still find the two bad windows and the slow attempt? Storage bills depend on what is indexed and retained, not simply the number of HTTP requests. Workload rate, instrumentation fan-out and sample policy are separate levers. Choose a diagnostic question before reducing the signals that answer it.</p>
+<h2>Measure the inputs before projecting the bill</h2>
+<p>For 192 active bucket series scraped every 15 s, 192×4 = 768 samples/minute, or 1,105,920 samples/day before metadata and additional series. If an independent measurement finds 2 stored bytes per sample on comparable blocks, that is about 2.2 MB/day of sample payload, not total TSDB cost: indexes, WAL, cardinality churn and replication add overhead. Doubling the scrape period lowers sample volume but can miss a busy gauge excursion entirely. Reducing retention doesn’t repair lost coverage during the outage; it limits how far back an investigation can reach.</p>
+<p>Logs cost roughly captured events per second × encoded bytes × retained seconds before compression and indexes. Traces also fan out by spans and attributes. A 10% deterministic sample can miss all unusual keys, particularly if the sample is correlated with a workload pattern. Keep slow/error traces plus a tiny normal baseline when tail sampling is feasible; keep the independent verdict counts in full because the SLI denominator is not a sample. One synthetic counterexample does not prove recall under realistic distributions; validate across representative incident classes before changing a production policy.</p>
+<section id="OBS18-lab"><h2>Experiment</h2><p>10 minutes · root · Python. Compare emitted raw JSON bytes and retained slow incident evidence under two selection policies. Predict what happens to the only slow event, key 73.</p>
+<pre tabindex="0"><code>python3 -m lab.experiments cost
+python3 -m lab.experiments cost --fault
+python3 -m lab.experiments cost</code></pre>
+<p>Expect fewer retained bytes with uniform decimation, but <code>slow_key_73=False</code>. The baseline keeps multiples of ten plus slow spans and returns to <code>True</code>; there are 100 snapshotted events and the slow key is not divisible by ten. If decimation retains key 73, inspect the predicates. This measures encoded fixture bytes only; it does not measure Tempo compression, costs or production recall. No files are written.</p></section>
+<section id="OBS18-assessment"><h2>Transfer</h2><p>You can save the same projected volume by cutting raw logs or closure metrics. Which would you consider first?</p>
+<details data-object="disclosure" data-source="obs18-answer"><summary>Worked answer</summary><p>Preserve closure verdicts and coverage at full fidelity. Consider bounded retention or sampling for verbose normal logs only after testing interval/attempt joins for each known fault. Do not choose by byte volume alone.</p></details>
+<p><strong>Evidence:</strong> byte measurement, explicit false negative, and a cost policy justified by retained evidence. Next, submit the integrated incident and show what would falsify your diagnosis.</p></section>
+
+<form id="OBS18-progress" class="tracker" hidden>
+<h2>Record evidence</h2>
+<label>Notes <textarea name="notes" rows="4" maxlength="8000"></textarea></label>
+<label>Lab evidence <select name="lab"><option value="pending">Not run</option><option value="simulated">Simulated / fixture</option></select></label>
+<label><input type="checkbox" name="complete"> I can explain and reproduce this lesson</label>
+</form>
+<nav class="lesson-nav" aria-label="Full course order"><a rel="prev" href="#OBS17">← Previous</a><a href="#home">Course</a><a rel="next" href="#capstone">Next: integrated incident →</a></nav>
+</article>
+<article id="capstone"><h1 tabindex="-1">Integrated incident</h1><p>Recover the reader's delivery path, not just the worker.</p><p><a href="lab/runbook.md">Runbook and evidence submission</a></p></article>
+<article id="progress"><h1 tabindex="-1">Progress and backups</h1>
+<p>Progress is self-reported. Reserve “Live” for a real observer and backend run, not a fixture or simulation. Notes should not include secrets or production data.</p>
+<div id="backup" hidden><p id="count"></p><button id="export" type="button">Export JSON</button>
+<label>Replace progress from JSON <input id="import" type="file" accept=".json,application/json"></label></div>
+<noscript><p>Progress controls require JavaScript. Lessons and experiments do not.</p></noscript></article>
+</main>
+</div>
+<p id="status" role="status" hidden></p>
+</body>
+</html>

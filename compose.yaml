@@ -1,0 +1,114 @@
+x-app: &app
+  image: observability-course-app:1
+  build:
+    context: .
+    dockerfile: lab/Dockerfile
+  mem_limit: 160m
+x-schedule: &schedule
+  RUN_START: "${RUN_START:?set RUN_START, see README}"
+  LOGICAL_START: "${LOGICAL_START:-2026-01-01T10:00:00Z}"
+  WINDOW_SECONDS: "${WINDOW_SECONDS:-10}"
+  WINDOW_COUNT: "${WINDOW_COUNT:-6}"
+  REPAIR: "${REPAIR:-0}"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "${TRACE_ENDPOINT:-}"
+services:
+  worker:
+    <<: *app
+    environment:
+      <<: *schedule
+      ROLE: worker
+    volumes: ["deliveries:/data", "events:/logs"]
+    ports: ["127.0.0.1:18080:8080"]
+  reader:
+    <<: *app
+    environment:
+      <<: *schedule
+      ROLE: reader
+    volumes: ["deliveries:/data:ro", "events:/logs"]
+    ports: ["127.0.0.1:18081:8080"]
+  receiver:
+    <<: *app
+    environment: {ROLE: receiver}
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=1d", "--storage.tsdb.retention.size=128MB"]
+    mem_limit: 512m
+    volumes: ["./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "./config/rules.yml:/etc/prometheus/rules.yml:ro"]
+    ports: ["127.0.0.1:19090:9090"]
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    mem_limit: 128m
+    volumes: ["./config/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro"]
+    ports: ["127.0.0.1:19093:9093"]
+  node:
+    image: prom/node-exporter:v1.9.1
+    mem_limit: 128m
+  blackbox:
+    image: prom/blackbox-exporter:v0.27.0
+    mem_limit: 128m
+    volumes: ["./config/blackbox.yml:/etc/blackbox_exporter/config.yml:ro"]
+  grafana:
+    image: grafana/grafana:12.1.0
+    mem_limit: 512m
+    environment: {GF_SECURITY_ADMIN_USER: student, GF_SECURITY_ADMIN_PASSWORD: local-only-study, GF_ANALYTICS_REPORTING_ENABLED: "false"}
+    volumes: ["./config/grafana:/etc/grafana/provisioning:ro", "./config/delivery-dashboard.json:/dashboards/delivery.json:ro"]
+    ports: ["127.0.0.1:13000:3000"]
+  loki:
+    profiles: [logs]
+    image: grafana/loki:3.5.0
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    mem_limit: 512m
+    ports: ["127.0.0.1:13100:3100"]
+  alloy:
+    profiles: [logs]
+    image: grafana/alloy:v1.10.0
+    command: ["run", "--storage.path=/var/lib/alloy", "/etc/alloy/config.alloy"]
+    mem_limit: 256m
+    volumes: ["./config/config.alloy:/etc/alloy/config.alloy:ro", "events:/logs:ro"]
+  otel:
+    profiles: [traces]
+    image: otel/opentelemetry-collector-contrib:0.130.0
+    command: ["--config=/etc/otelcol/config.yml"]
+    mem_limit: 256m
+    volumes: ["./config/otel.yml:/etc/otelcol/config.yml:ro"]
+    ports: ["127.0.0.1:14318:4318"]
+  tempo:
+    profiles: [traces]
+    image: grafana/tempo:2.8.1
+    command: ["-config.file=/etc/tempo.yml"]
+    mem_limit: 512m
+    volumes: ["./config/tempo.yml:/etc/tempo.yml:ro"]
+    ports: ["127.0.0.1:13200:3200"]
+  collector-dual:
+    profiles: [compare]
+    image: otel/opentelemetry-collector-contrib:0.130.0
+    command: ["--config=/etc/otelcol/config.yml", "--config=/etc/otelcol/dual.yml"]
+    mem_limit: 256m
+    volumes: ["./config/otel.yml:/etc/otelcol/config.yml:ro", "./config/otel-dual.yml:/etc/otelcol/dual.yml:ro"]
+  jaeger:
+    profiles: [compare]
+    image: jaegertracing/all-in-one:1.62.0
+    environment: {COLLECTOR_OTLP_ENABLED: "true", MEMORY_MAX_TRACES: "500"}
+    mem_limit: 256m
+    ports: ["127.0.0.1:16686:16686"]
+  elasticsearch:
+    profiles: [elastic]
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.6
+    environment: {discovery.type: single-node, xpack.security.enabled: "false", ES_JAVA_OPTS: "-Xms512m -Xmx512m"}
+    mem_limit: 1200m
+    ports: ["127.0.0.1:19200:9200"]
+  logstash:
+    profiles: [elastic]
+    image: docker.elastic.co/logstash/logstash:8.17.6
+    environment: {LS_JAVA_OPTS: "-Xms256m -Xmx256m", XPACK_MONITORING_ENABLED: "false", PIPELINE_WORKERS: "1"}
+    mem_limit: 800m
+    volumes: ["./config/logstash.conf:/usr/share/logstash/pipeline/logstash.conf:ro", "events:/logs:ro"]
+  kibana:
+    profiles: [elastic]
+    image: docker.elastic.co/kibana/kibana:8.17.6
+    environment: {ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'}
+    mem_limit: 1000m
+    ports: ["127.0.0.1:15601:5601"]
+volumes:
+  deliveries:
+  events:

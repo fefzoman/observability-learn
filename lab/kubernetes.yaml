@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: stock-visibility}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: stock-visibility}
+  template:
+    metadata:
+      labels: {app: stock-visibility}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: worker
+          image: busybox:1.37.0
+          command: [sh, -c, 'mkdir -p /tmp/public; echo ready >/tmp/public/ready; exec httpd -f -p 8080 -h /tmp/public']
+          ports: [{containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /ready, port: 8080}
+          livenessProbe:
+            httpGet: {path: /ready, port: 8080}
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 25m, memory: 8Mi}
+            limits: {cpu: 100m, memory: 24Mi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: stock-visibility}
+spec:
+  selector: {app: stock-visibility}
+  ports: [{port: 8080, targetPort: 8080}]

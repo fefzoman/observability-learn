@@ -1,0 +1,25 @@
+<p>Are healthy replicas proof that a rollout can publish files? A Kubernetes Pod wraps processes; a readiness probe gates service traffic, a liveness probe can restart a container, and deployment rollout status tracks controller progress. None directly checks interval correctness. Compare the sibling Kubernetes lesson’s <a href="../k8s-learn/modules/control-loop/linux-and-containers/index.html#kernel">node/kernel boundary</a> and the local proof below.</p>
+<h2>Correlate endpoints and resource limits</h2>
+<p>A deployment changes a Pod template, producing a new ReplicaSet and replacement pods. The service selects Pods with labels, and the EndpointSlice controller maintains addresses and readiness conditions. If readiness is false, an address can still appear with <code>ready:false</code>; listing addresses alone is not proof of eligibility. Watch rollout events, restart counts and readiness conditions together. Do not recycle a Pod before inspecting the previous container’s termination state and logs.</p>
+<p>CPU requests influence scheduling and relative shares, not a guaranteed latency. A CPU limit imposes a quota; a sustained runnable workload above it can be throttled instead of killed. For example 100m corresponds to roughly one tenth of a CPU on average; with a 100 ms period a CPU-bound task gets around 10 ms per period. The exact period and evidence depend on the node configuration. Memory limits can lead to an OOM kill; that is a different mechanism with different evidence. On cgroup v2, compare <code>nr_throttled</code> and <code>throttled_usec</code> before and after load, rather than guessing CPU contention from a readiness event. See <a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/">resource management</a> and <a href="https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/">EndpointSlices</a>.</p>
+<section id="OBS15-lab"><h2>Experiment</h2><p>20 minutes · root · only an owned, disposable local Kubernetes context; set CTX to that context explicitly, not your default. The tiny stock-readiness fixture isolates the Kubernetes mechanism (not a real interval reader). Stop on failed namespace creation; do not use a namespace owned by anyone else.</p>
+<pre tabindex="0"><code>NS=&quot;obslab-$(date +%s)-$$&quot;
+kubectl --context=&quot;$CTX&quot; create namespace &quot;$NS&quot;
+k() { kubectl --context=&quot;$CTX&quot; -n &quot;$NS&quot; --request-timeout=40s &quot;$@&quot;; }
+k apply -f lab/kubernetes.yaml
+k rollout status deployment/stock-visibility --timeout=90s
+k get pods,endpointslices -o wide
+k exec deploy/stock-visibility -- sh -c &#x27;cat /sys/fs/cgroup/cpu.stat; timeout 3 sh -c &quot;while :; do :; done&quot;; cat /sys/fs/cgroup/cpu.stat&#x27;
+k patch deploy stock-visibility --type=json -p=&#x27;[{&quot;op&quot;:&quot;replace&quot;,&quot;path&quot;:&quot;/spec/template/spec/containers/0/readinessProbe/httpGet/path&quot;,&quot;value&quot;:&quot;/absent&quot;}]&#x27;
+k get pods,endpointslices -w
+# Stop the watch with Ctrl-C after the new Pod is unready, then:
+k get events --sort-by=.lastTimestamp
+k get pods -o custom-columns=&#x27;NAME:.metadata.name,READY:.status.containerStatuses[0].ready,RESTARTS:.status.containerStatuses[0].restartCount&#x27;
+k rollout undo deploy/stock-visibility
+k rollout status deploy/stock-visibility --timeout=90s
+k get endpointslices -o yaml
+kubectl --context=&quot;$CTX&quot; delete namespace &quot;$NS&quot; --timeout=60s</code></pre>
+<p>Predict throttling increases under the bounded spin on a cgroup v2 worker. On other layouts find the actual CPU controller; do not assume failure if the file is absent. The broken readiness path creates an unready new Pod while the old Pod remains eligible during a normal one-replica rolling update. Restarts should stay zero because liveness is unchanged. If restarts rise, inspect Last State rather than blaming the readiness probe. Undo should leave a ready endpoint. Clean only the namespace just created.</p></section>
+<section id="OBS15-assessment"><h2>Transfer</h2><p>After a bad rollout, the old Pod still serves and its CPU is low. Can the rollout be stuck while service probes pass?</p>
+<details data-object="disclosure" data-source="obs15-answer"><summary>Worked answer</summary><p>Yes. Probe traffic may still go to the old ready Pod; rollout progress depends on the new Pod becoming ready. Correlate new Pod readiness, events and EndpointSlice membership instead of only querying the Service.</p></details>
+<p><strong>Evidence:</strong> cgroup counter deltas (or explicitly unavailable), ready/unready endpoints, restart count, rollback. Next isolate latency inside a data operation.</p></section>
