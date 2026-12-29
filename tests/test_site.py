@@ -26,7 +26,7 @@ class Page(HTMLParser):
             self.articles.append((a["id"], a["data-week"]))
         if tag == "a" and a.get("rel") in ("prev", "next"):
             self.rels.append(a["href"])
-        if tag == "svg":
+        if tag == "svg" and a.get("aria-hidden") != "true":
             self.figures.append(a)
 
 

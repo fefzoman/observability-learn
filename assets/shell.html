@@ -11,26 +11,35 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="mast"><a href="#home" class="brand">observability <span>/</span> fieldnotes</a><a href="#progress">Progress</a><label id="theme-control" hidden>Theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label></header>
+<header class="site-header">
+<a href="#home" class="brand">observability <span>/</span> fieldnotes</a>
+<a href="#progress" class="edition">Progress</a>
+<div id="theme-control" role="group" aria-label="Color theme" hidden>
+<button type="button" data-set-theme="light" aria-label="Light theme" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+<button type="button" data-set-theme="dark" aria-label="Dark theme" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 13A8.7 8.7 0 0 1 11 3.3a8.7 8.7 0 1 0 9.7 9.7Z"/></svg></button>
+</div>
+</header>
 <div class="layout">
 <aside>
-<details id="menu" open><summary>Course contents</summary>
-<nav aria-label="Full course contents"><ol><!--CONTENTS--></ol></nav>
+<details id="menu" open><summary>Course contents <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14m7-10-3 3 3 3"/></svg></summary>
+<nav aria-label="Full course contents"><ol><li><a href="#home" aria-current="location">Course overview</a></li><!--CONTENTS--></ol></nav>
 </details>
 </aside>
 <main id="main" tabindex="-1">
 <article id="home" aria-labelledby="home-title">
-<header class="hero"><p class="eyebrow">Month 2 · 18 modules · Field course</p>
-<h1 id="home-title" tabindex="-1">Did the delivery fail, or did we stop seeing it?</h1>
+<header class="hero"><p class="eyebrow">Observability engineering · Month 2 · 18 modules</p>
+<h1 id="home-title" tabindex="-1">Did the delivery fail, or did we <em>stop seeing it?</em></h1>
 <p class="lede">A stock report is due every ten minutes. The worker says it succeeded. The reader sees the wrong IDs. Build the evidence that lets an on-call engineer act on the difference.</p>
-<p class="jump"><a class="primary" href="#OBS01">Start</a><a id="resume" href="#OBS01-lab">Resume: run the six-window ledger</a><a href="#weeks">Week index</a></p>
+<p class="jump"><a class="primary" href="#OBS01">Start chapter 01 →</a><a id="resume" href="#OBS01-lab">Resume: run the six-window ledger</a><a href="#weeks">Week index</a></p>
 </header>
+<section class="chapter">
 <h2>Choose your route</h2>
 <label id="order-control" hidden>Resume follows <select id="order"><option value="full">Full course</option><option value="intensive">Intensive weeks</option></select></label>
 <p>Use the contents in order for the complete course. For intensive study, follow the numbered weeks below; return to the plus-marked lessons afterwards. Week 8 builds on the signal and objective work from Weeks 5 and 6.</p>
 <p>Assumed: Python, SQL, Linux processes, HTTP, containers and basic Kubernetes. Observability concepts start from first principles. For the first experiment, use Python 3.10+ and a shell from the repository root. The optional live stack needs a disposable Docker context; no services are required to read this page.</p>
-<section id="weeks"><h2>Intensive path and further study</h2><!--WEEKS--></section>
-<p><a href="#capstone">Integrated incident</a> · <a href="README.md">Lab setup and checks</a></p>
+</section>
+<section class="chapter" id="weeks"><h2>Intensive path and further study</h2><!--WEEKS--></section>
+<footer class="lesson-nav"><a href="#capstone">Integrated incident</a><a href="README.md">Lab setup and checks</a></footer>
 </article>
 <!--LESSONS-->
 <article id="capstone"><h1 tabindex="-1">Integrated incident</h1><p>Recover the reader's delivery path, not just the worker.</p><p><a href="lab/runbook.md">Runbook and evidence submission</a></p></article>

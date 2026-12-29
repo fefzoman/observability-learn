@@ -11,49 +11,58 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="mast"><a href="#home" class="brand">observability <span>/</span> fieldnotes</a><a href="#progress">Progress</a><label id="theme-control" hidden>Theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label></header>
+<header class="site-header">
+<a href="#home" class="brand">observability <span>/</span> fieldnotes</a>
+<a href="#progress" class="edition">Progress</a>
+<div id="theme-control" role="group" aria-label="Color theme" hidden>
+<button type="button" data-set-theme="light" aria-label="Light theme" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+<button type="button" data-set-theme="dark" aria-label="Dark theme" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 13A8.7 8.7 0 0 1 11 3.3a8.7 8.7 0 1 0 9.7 9.7Z"/></svg></button>
+</div>
+</header>
 <div class="layout">
 <aside>
-<details id="menu" open><summary>Course contents</summary>
-<nav aria-label="Full course contents"><ol><li class="group">Measure the service</li>
-<li><a href="#OBS01">OBS01 · Telemetry fundamentals</a></li>
-<li><a href="#OBS02">OBS02 · Metric types</a></li>
-<li><a href="#OBS03">OBS03 · Time series and cardinality</a></li>
-<li><a href="#OBS04">OBS04 · Prometheus architecture</a></li>
-<li><a href="#OBS05">OBS05 · PromQL</a></li>
-<li><a href="#OBS06">OBS06 · Exporters and instrumentation</a></li>
+<details id="menu" open><summary>Course contents <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14m7-10-3 3 3 3"/></svg></summary>
+<nav aria-label="Full course contents"><ol><li><a href="#home" aria-current="location">Course overview</a></li><li class="group">Measure the service</li>
+<li><a href="#OBS01"><span>01</span>Telemetry fundamentals</a></li>
+<li><a href="#OBS02"><span>02</span>Metric types</a></li>
+<li><a href="#OBS03"><span>03</span>Time series and cardinality</a></li>
+<li><a href="#OBS04"><span>04</span>Prometheus architecture</a></li>
+<li><a href="#OBS05"><span>05</span>PromQL</a></li>
+<li><a href="#OBS06"><span>06</span>Exporters and instrumentation</a></li>
 <li class="group">Operate the signals</li>
-<li><a href="#OBS07">OBS07 · Grafana</a></li>
-<li><a href="#OBS08">OBS08 · Alertmanager</a></li>
-<li><a href="#OBS09">OBS09 · Structured logs</a></li>
-<li><a href="#OBS10">OBS10 · Elastic Stack</a></li>
-<li><a href="#OBS11">OBS11 · Loki</a></li>
-<li><a href="#OBS12">OBS12 · Distributed tracing</a></li>
-<li><a href="#OBS13">OBS13 · OpenTelemetry</a></li>
-<li><a href="#OBS14">OBS14 · Jaeger and Tempo</a></li>
+<li><a href="#OBS07"><span>07</span>Grafana</a></li>
+<li><a href="#OBS08"><span>08</span>Alertmanager</a></li>
+<li><a href="#OBS09"><span>09</span>Structured logs</a></li>
+<li><a href="#OBS10"><span>10</span>Elastic Stack</a></li>
+<li><a href="#OBS11"><span>11</span>Loki</a></li>
+<li><a href="#OBS12"><span>12</span>Distributed tracing</a></li>
+<li><a href="#OBS13"><span>13</span>OpenTelemetry</a></li>
+<li><a href="#OBS14"><span>14</span>Jaeger and Tempo</a></li>
 <li class="group">Diagnose and design</li>
-<li><a href="#OBS15">OBS15 · Kubernetes visibility</a></li>
-<li><a href="#OBS16">OBS16 · Application and database signals</a></li>
-<li><a href="#OBS17">OBS17 · SLIs and burn alerts</a></li>
-<li><a href="#OBS18">OBS18 · Scale and cost</a></li></ol></nav>
+<li><a href="#OBS15"><span>15</span>Kubernetes visibility</a></li>
+<li><a href="#OBS16"><span>16</span>Application and database signals</a></li>
+<li><a href="#OBS17"><span>17</span>SLIs and burn alerts</a></li>
+<li><a href="#OBS18"><span>18</span>Scale and cost</a></li></ol></nav>
 </details>
 </aside>
 <main id="main" tabindex="-1">
 <article id="home" aria-labelledby="home-title">
-<header class="hero"><p class="eyebrow">Month 2 · 18 modules · Field course</p>
-<h1 id="home-title" tabindex="-1">Did the delivery fail, or did we stop seeing it?</h1>
+<header class="hero"><p class="eyebrow">Observability engineering · Month 2 · 18 modules</p>
+<h1 id="home-title" tabindex="-1">Did the delivery fail, or did we <em>stop seeing it?</em></h1>
 <p class="lede">A stock report is due every ten minutes. The worker says it succeeded. The reader sees the wrong IDs. Build the evidence that lets an on-call engineer act on the difference.</p>
-<p class="jump"><a class="primary" href="#OBS01">Start</a><a id="resume" href="#OBS01-lab">Resume: run the six-window ledger</a><a href="#weeks">Week index</a></p>
+<p class="jump"><a class="primary" href="#OBS01">Start chapter 01 →</a><a id="resume" href="#OBS01-lab">Resume: run the six-window ledger</a><a href="#weeks">Week index</a></p>
 </header>
+<section class="chapter">
 <h2>Choose your route</h2>
 <label id="order-control" hidden>Resume follows <select id="order"><option value="full">Full course</option><option value="intensive">Intensive weeks</option></select></label>
 <p>Use the contents in order for the complete course. For intensive study, follow the numbered weeks below; return to the plus-marked lessons afterwards. Week 8 builds on the signal and objective work from Weeks 5 and 6.</p>
 <p>Assumed: Python, SQL, Linux processes, HTTP, containers and basic Kubernetes. Observability concepts start from first principles. For the first experiment, use Python 3.10+ and a shell from the repository root. The optional live stack needs a disposable Docker context; no services are required to read this page.</p>
-<section id="weeks"><h2>Intensive path and further study</h2><h3>Week 5</h3><ul><li><a href="#OBS01">OBS01 · Telemetry fundamentals</a></li><li><a href="#OBS02">OBS02 · Metric types</a></li><li><a href="#OBS03">OBS03 · Time series and cardinality</a></li><li><a href="#OBS04">OBS04 · Prometheus architecture</a></li><li><a href="#OBS05">OBS05 · PromQL</a></li><li><a href="#OBS06">OBS06 · Exporters and instrumentation</a></li><li><a href="#OBS15">OBS15 · Kubernetes visibility</a></li></ul>
-<h3>Week 6</h3><ul><li><a href="#OBS07">OBS07 · Grafana</a></li><li><a href="#OBS08">OBS08 · Alertmanager</a></li><li><a href="#OBS09">OBS09 · Structured logs</a></li><li><a href="#OBS11">OBS11 · Loki</a></li><li><a href="#OBS12">OBS12 · Distributed tracing</a></li><li><a href="#OBS13">OBS13 · OpenTelemetry</a></li><li><a href="#OBS17">OBS17 · SLIs and burn alerts</a></li></ul>
-<h3>Week 8</h3><ul><li><a href="#OBS18">OBS18 · Scale and cost</a></li></ul>
-<h3>Further study (+)</h3><ul><li><a href="#OBS10">OBS10 · Elastic Stack</a></li><li><a href="#OBS14">OBS14 · Jaeger and Tempo</a></li><li><a href="#OBS16">OBS16 · Application and database signals</a></li></ul></section>
-<p><a href="#capstone">Integrated incident</a> · <a href="README.md">Lab setup and checks</a></p>
+</section>
+<section class="chapter" id="weeks"><h2>Intensive path and further study</h2><h3>Week 5</h3><ul class="week-lessons"><li><span class="eyebrow">01</span><div><a href="#OBS01">Telemetry fundamentals</a><p>Map one delivery to metrics, logs, traces and an independent reader check.</p></div></li><li><span class="eyebrow">02</span><div><a href="#OBS02">Metric types</a><p>Select counters, gauges, histograms and summaries for specific questions. Explain resets and aggregation.</p></div></li><li><span class="eyebrow">03</span><div><a href="#OBS03">Time series and cardinality</a><p>Estimate series growth. Move batch IDs from labels into structured events.</p></div></li><li><span class="eyebrow">04</span><div><a href="#OBS04">Prometheus architecture</a><p>Trace discovery, scrape, ingestion, storage, retention and rule evaluation.</p></div></li><li><span class="eyebrow">05</span><div><a href="#OBS05">PromQL</a><p>Calculate rates, ratios and histogram quantiles. Test empty denominators and absent series.</p></div></li><li><span class="eyebrow">06</span><div><a href="#OBS06">Exporters and instrumentation</a><p>Scrape application metrics, Node Exporter and Blackbox Exporter. Compare internal and external evidence.</p></div></li><li><span class="eyebrow">15</span><div><a href="#OBS15">Kubernetes visibility</a><p>Correlate restarts, requests, limits, throttling, EndpointSlices and rollout events.</p></div></li></ul>
+<h3>Week 6</h3><ul class="week-lessons"><li><span class="eyebrow">07</span><div><a href="#OBS07">Grafana</a><p>Build a dashboard for demand, errors, latency, saturation, freshness and coverage.</p></div></li><li><span class="eyebrow">08</span><div><a href="#OBS08">Alertmanager</a><p>Route, group, deduplicate and inhibit alerts. Rehearse firing and recovery locally.</p></div></li><li><span class="eyebrow">09</span><div><a href="#OBS09">Structured logs</a><p>Correlate UTC timestamps, source, interval, attempt, stage and result across components.</p></div></li><li><span class="eyebrow">11</span><div><a href="#OBS11">Loki</a><p>Collect logs, choose bounded labels and use LogQL to isolate an affected interval.</p></div></li><li><span class="eyebrow">12</span><div><a href="#OBS12">Distributed tracing</a><p>Propagate context through HTTP and link asynchronous producer and consumer operations.</p></div></li><li><span class="eyebrow">13</span><div><a href="#OBS13">OpenTelemetry</a><p>Instrument a Python worker and configure Collector receivers, processors, sampling and exporters.</p></div></li><li><span class="eyebrow">17</span><div><a href="#OBS17">SLIs and burn alerts</a><p>Count closed intervals independently. Compare a direct sparse deadline alert with multiwindow burn alerts.</p></div></li></ul>
+<h3>Week 8</h3><ul class="week-lessons"><li><span class="eyebrow">18</span><div><a href="#OBS18">Scale and cost</a><p>Measure telemetry volume and test a retention, sampling or label change against diagnostic coverage.</p></div></li></ul>
+<h3>Further study (+)</h3><ul class="week-lessons"><li><span class="eyebrow">10</span><div><a href="#OBS10">Elastic Stack</a><p>Ingest through Logstash, choose Elasticsearch mappings, search in Kibana and set retention.</p></div></li><li><span class="eyebrow">14</span><div><a href="#OBS14">Jaeger and Tempo</a><p>Compare the same slow trace in two backends. Explain a missing span.</p></div></li><li><span class="eyebrow">16</span><div><a href="#OBS16">Application and database signals</a><p>Separate database lock waits, pool saturation, queue delay and execution time.</p></div></li></ul></section>
+<footer class="lesson-nav"><a href="#capstone">Integrated incident</a><a href="README.md">Lab setup and checks</a></footer>
 </article>
 <article id="OBS01" data-week="5" data-evidence="fixture" aria-labelledby="OBS01-title">
 <header class="hero"><p class="eyebrow">OBS01 · Week 5</p>

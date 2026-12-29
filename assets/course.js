@@ -6,6 +6,7 @@ const evidence = Object.fromEntries(chapters.map(chapter => [chapter.id, chapter
 const ids = chapters.map(chapter => chapter.id);
 const intensive = ['5','6','8'].flatMap(week => chapters.filter(chapter => chapter.dataset.week === week).map(chapter => chapter.id));
 const forms = chapters.map(chapter => $(chapter.id + '-progress'));
+const compactMenu = matchMedia('(max-width:760px)');
 const namespace = 'observability-learn:v1';
 let state = {version: 1, order: 'full', lessons: {}};
 
@@ -50,13 +51,15 @@ function route() {
     if (link.hash === '#' + current.id) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }
-  if (matchMedia('(max-width:720px)').matches) $('menu').open = false;
+  if (compactMenu.matches) $('menu').open = false;
   const anchor = target && !target.closest('[hidden]') ? target : current;
   const focus = anchor.matches('article') ? anchor.querySelector('h1') : anchor;
   if (!focus.hasAttribute('tabindex')) focus.tabIndex = -1;
   focus.focus({preventScroll:true});
   requestAnimationFrame(() => {
-    if (!anchor.closest("[hidden]")) anchor.scrollIntoView({block: "start"});
+    if (anchor.closest('[hidden]')) return;
+    if (anchor.matches('article')) window.scrollTo(0, 0);
+    else anchor.scrollIntoView({block: 'start'});
   });
 }
 
@@ -105,16 +108,24 @@ $('import').onchange = async event => {
   }
 };
 const root = document.documentElement;
-const theme = $('theme');
+const themeButtons = [...$('theme-control').querySelectorAll('button')];
+function applyTheme(theme) {
+  root.dataset.theme = theme;
+  for (const button of themeButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.setTheme === theme));
+  }
+}
 let initialTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 try { initialTheme = localStorage.getItem(namespace + ':theme') ?? initialTheme; } catch {}
-theme.value = initialTheme === 'dark' ? 'dark' : 'light';
-root.dataset.theme = theme.value;
+applyTheme(initialTheme === 'dark' ? 'dark' : 'light');
 $('theme-control').hidden = false;
-theme.onchange = () => {
-  root.dataset.theme = theme.value;
-  try { localStorage.setItem(namespace + ':theme', theme.value); } catch {}
-};
+for (const button of themeButtons) {
+  button.onclick = () => {
+    const theme = button.dataset.setTheme;
+    applyTheme(theme);
+    try { localStorage.setItem(namespace + ':theme', theme); } catch {}
+  };
+}
 addEventListener('hashchange', route);
 document.addEventListener('click', event => {
   const link = event.target.closest('a[href^="#"]');
@@ -128,5 +139,5 @@ if (location.hash) route();
 else {
   $('home').hidden = false;
   document.querySelectorAll('main > article:not(#home)').forEach(article => article.hidden = true);
-  if (matchMedia('(max-width:720px)').matches) $('menu').open = false;
+  if (compactMenu.matches) $('menu').open = false;
 }

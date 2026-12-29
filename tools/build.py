@@ -23,7 +23,7 @@ def build():
         if i + 1 in GROUPS:
             contents.append(f'<li class="group">{GROUPS[i + 1]}</li>')
         label = f"Week {week}" if week != "+" else "+ Further study"
-        contents.append(f'<li><a href="#{id_}">{id_} · {escape(topic)}</a></li>')
+        contents.append(f'<li><a href="#{id_}"><span>{i + 1:02}</span>{escape(topic)}</a></li>')
         prev = f'<a rel="prev" href="#{ids[i-1]}">← Previous</a>' if i else '<a rel="prev" href="#home">← Overview</a>'
         next_ = f'<a rel="next" href="#{ids[i+1]}">Next: {escape(lessons[i+1][2])} →</a>' if i + 1 < len(ids) else '<a rel="next" href="#capstone">Next: integrated incident →</a>'
         live = '' if id_ in FIXTURE else '<option value="live">Live, independently observed</option>'
@@ -43,11 +43,12 @@ def build():
 </article>''')
     week_index = []
     for week in ("5", "6", "8", "+"):
-        links = [f'<li><a href="#{id_}">{id_} · {escape(topic)}</a></li>'
-                 for id_, w, topic, _ in lessons if w == week]
+        links = [f'<li><span class="eyebrow">{id_[3:]}</span><div>'
+                 f'<a href="#{id_}">{escape(topic)}</a><p>{escape(outcome)}</p></div></li>'
+                 for id_, w, topic, outcome in lessons if w == week]
         if links:
             label = f"Week {week}" if week != "+" else "Further study (+)"
-            week_index.append(f'<h3>{label}</h3><ul>{"".join(links)}</ul>')
+            week_index.append(f'<h3>{label}</h3><ul class="week-lessons">{"".join(links)}</ul>')
     template = (ROOT / "assets" / "shell.html").read_text()
     return (template.replace("<!--CONTENTS-->", "\n".join(contents))
             .replace("<!--WEEKS-->", "\n".join(week_index))

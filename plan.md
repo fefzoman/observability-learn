@@ -62,6 +62,10 @@ fixture experiment is not a live test. The next action below is the learner's.
   and progress). The three lesson-relative sibling fragments were checked
   locally. Remote availability of those exact commits/pages was not
   established, so no GitHub fallbacks are emitted; local prose/labs suffice.
+- Fieldnotes styling follow-up — implemented and verified. The shared shell
+  now uses the sibling courses' masthead, numbered contents rail, serif
+  headings, sun/moon control, curriculum rows, mint labs and dark terminals.
+  Lesson text, lab assets and chapter URLs are unchanged.
 
 ## Verification scope
 
@@ -98,5 +102,10 @@ fixture experiment is not a live test. The next action below is the learner's.
   PromQL samples failed; restoring them passed.
 - The named ponytail review hook was unavailable; the task-relative staged
   diff was reviewed directly.
+- For the styling follow-up, compared the overview against the SRE reference
+  and inspected desktop light/dark renders, a 390px home view, and the week
+  index and OBS01 lab panels. All 268 browser checks passed at 1440/390px;
+  `make verify`, `make verify-rules`, and the HTML object/diagram checks passed.
+  The unchanged live integrations were not rerun.
 - Run `make verify` and `make verify-rules` after editing; follow README for
   isolated runtime checks. Use the capstone to submit evidence after OBS18.

@@ -12,6 +12,12 @@
         "value": true
       },
       {
+        "op": "attribute",
+        "selector": "aside a[href='#OBS01']",
+        "name": "aria-current",
+        "value": "location"
+      },
+      {
         "op": "click",
         "selector": "#OBS01 a[href='#OBS01-lab']"
       },
@@ -67,23 +73,21 @@
     "name": "Theme and contents disclosure",
     "steps": [
       {
-        "op": "fill",
-        "selector": "#theme",
-        "value": "dark"
+        "op": "click",
+        "selector": "button[data-set-theme='dark']"
       },
       {
         "op": "visible",
-        "selector": "html[data-theme=\"dark\"] #theme",
+        "selector": "html[data-theme='dark'] button[data-set-theme='dark'][aria-pressed='true']",
         "value": true
       },
       {
-        "op": "fill",
-        "selector": "#theme",
-        "value": "light"
+        "op": "click",
+        "selector": "button[data-set-theme='light']"
       },
       {
         "op": "visible",
-        "selector": "html[data-theme=\"light\"] #theme",
+        "selector": "html[data-theme='light'] button[data-set-theme='light'][aria-pressed='true']",
         "value": true
       },
       {
@@ -93,6 +97,19 @@
       {
         "op": "visible",
         "selector": "#menu summary",
+        "value": true
+      },
+      {
+        "op": "click",
+        "selector": "#home a[href='#weeks']"
+      },
+      {
+        "op": "click",
+        "selector": "#weeks a[href='#OBS01']"
+      },
+      {
+        "op": "visible",
+        "selector": "#OBS01 h1",
         "value": true
       }
     ]
