@@ -1,8 +1,7 @@
-"""Build the offline site from curriculum rows and authored HTML fragments."""
+"""Build the offline HTML reader from the ordered lesson metadata and HTML fragments."""
 import argparse
 from html import escape
 from pathlib import Path
-import re
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = {"OBS01", "OBS02", "OBS03", "OBS05", "OBS18"}
@@ -10,9 +9,45 @@ GROUPS = {1: "Measure the service", 7: "Operate the signals", 15: "Diagnose and 
 
 
 def curriculum():
-    return [tuple(field.strip() for field in line.strip("|").split("|"))
-            for line in (ROOT / "CURRICULUM.md").read_text().splitlines()
-            if re.match(r"^\| OBS\d{2} \|", line)]
+    # Stable ID, intensive week (+ for optional study), title, practical outcome.
+    return [
+        ('OBS01', '5', 'Telemetry fundamentals',
+         'Map one delivery to metrics, logs, traces and an independent reader check.'),
+        ('OBS02', '5', 'Metric types',
+         'Select counters, gauges, histograms and summaries for specific questions. Explain resets and aggregation.'),
+        ('OBS03', '5', 'Time series and cardinality',
+         'Estimate series growth. Move batch IDs from labels into structured events.'),
+        ('OBS04', '5', 'Prometheus architecture',
+         'Trace discovery, scrape, ingestion, storage, retention and rule evaluation.'),
+        ('OBS05', '5', 'PromQL',
+         'Calculate rates, ratios and histogram quantiles. Test empty denominators and absent series.'),
+        ('OBS06', '5', 'Exporters and instrumentation',
+         'Scrape application metrics, Node Exporter and Blackbox Exporter. Compare internal and external evidence.'),
+        ('OBS07', '6', 'Grafana',
+         'Build a dashboard for demand, errors, latency, saturation, freshness and coverage.'),
+        ('OBS08', '6', 'Alertmanager',
+         'Route, group, deduplicate and inhibit alerts. Rehearse firing and recovery locally.'),
+        ('OBS09', '6', 'Structured logs',
+         'Correlate UTC timestamps, source, interval, attempt, stage and result across components.'),
+        ('OBS10', '+', 'Elastic Stack',
+         'Ingest through Logstash, choose Elasticsearch mappings, search in Kibana and set retention.'),
+        ('OBS11', '6', 'Loki',
+         'Collect logs, choose bounded labels and use LogQL to isolate an affected interval.'),
+        ('OBS12', '6', 'Distributed tracing',
+         'Propagate context through HTTP and link asynchronous producer and consumer operations.'),
+        ('OBS13', '6', 'OpenTelemetry',
+         'Instrument a Python worker and configure Collector receivers, processors, sampling and exporters.'),
+        ('OBS14', '+', 'Jaeger and Tempo',
+         'Compare the same slow trace in two backends. Explain a missing span.'),
+        ('OBS15', '5', 'Kubernetes visibility',
+         'Correlate restarts, requests, limits, throttling, EndpointSlices and rollout events.'),
+        ('OBS16', '+', 'Application and database signals',
+         'Separate database lock waits, pool saturation, queue delay and execution time.'),
+        ('OBS17', '6', 'SLIs and burn alerts',
+         'Count closed intervals independently. Compare a direct sparse deadline alert with multiwindow burn alerts.'),
+        ('OBS18', '8', 'Scale and cost',
+         'Measure telemetry volume and test a retention, sampling or label change against diagnostic coverage.'),
+    ]
 
 
 def build():

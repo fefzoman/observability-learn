@@ -15,7 +15,7 @@ curl -fsS --max-time 5 http://127.0.0.1:18080/ready
 docker compose -p &quot;$PROJECT&quot; start blackbox
 sleep 5
 curl -fsSG --max-time 5 http://127.0.0.1:19090/api/v1/query --data-urlencode &#x27;query=probe_success&#x27;</code></pre>
-<p>The first three queries should return samples (OS counter values vary). The readiness job’s <code>up</code> becomes 0 while direct readiness stays 200, then <code>probe_success</code> returns to 1. If direct readiness fails, the experiment did not leave the worker healthy. No extra resources; keep or tear down as in README.</p>
+<p>The first three queries should return samples (OS counter values vary). The readiness job’s <code>up</code> becomes 0 while direct readiness stays 200, then <code>probe_success</code> returns to 1. If direct readiness fails, the experiment did not leave the worker healthy. No extra resources; keep or tear down as in <a href="#lab-setup">stack setup</a>.</p>
 
 <p id="OBS06-stop"><strong>Intensive stop and evidence:</strong> Query the three endpoints on the OBS04 stack. Stop once the probe is back to 1 (or reuse its isolated outage if already run). Keep the endpoint matrix for OBS07.</p>
 </section>

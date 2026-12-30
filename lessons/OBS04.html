@@ -7,7 +7,7 @@ discovery → relabel → GET metrics → sample at scrape time → head/WAL →
 <p>The lab does not supply explicit sample timestamps. A scrape at 10:00:02 can store a heartbeat value of 10:00:01; the sample timestamp is the scrape time, the metric value is the reader’s clock. A sample from a resumed scrape is not a replay of missed application work. Check the target page to distinguish a failed request from a target no longer discovered; only a separate expected inventory tells you which vanished reader to investigate.</p>
 <p>Incoming samples are queryable from the head of the local time-series database; the write-ahead log supports recovery of recent samples, and historical blocks are compacted and deleted under configured retention. Rules evaluate at their own cadence; a recording rule stores derived samples and an alerting rule turns matching label sets into alert instances. A rule evaluation is not synchronous with each arriving sample. The lab uses two-second intervals for local visibility, not as a production sizing recommendation. See <a href="https://prometheus.io/docs/prometheus/latest/storage/">Prometheus local storage</a> and <a href="https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/">recording rules</a>.</p>
 <section id="OBS04-lab"><h2>Experiment</h2>
-<p>10 minutes · repository root · running core stack (README), curl, and its saved PROJECT/RUN_START variables. Predict whether stopping the reader changes worker readiness. Run after the six-window schedule closes so you do not destroy the baseline.</p>
+<p>10 minutes · repository root · running core stack (<a href="#lab-setup">stack setup</a>), curl, and its saved PROJECT/RUN_START variables. Predict whether stopping the reader changes worker readiness. Run after the six-window schedule closes so you do not destroy the baseline.</p>
 <pre tabindex="0"><code>curl -fsS --max-time 5 http://127.0.0.1:19090/api/v1/targets
 docker compose -p &quot;$PROJECT&quot; stop reader
 sleep 10
@@ -16,7 +16,7 @@ curl -fsS --max-time 5 http://127.0.0.1:18080/ready
 docker compose -p &quot;$PROJECT&quot; start reader
 sleep 8
 curl -fsSG --max-time 5 http://127.0.0.1:19090/api/v1/query --data-urlencode &#x27;query=up{job=&quot;reader&quot;}&#x27;</code></pre>
-<p>Find <code>health:"up"</code> in the target response before the fault; timestamps and scrape durations vary. Expect the instant <code>value</code> sample to fall to "0" then return to "1", while worker says <code>ready</code>. If both fail, you did not isolate the reader. Recovered scrape coverage does not backfill missed windows. No extra resources; use README teardown if not continuing.</p>
+<p>Find <code>health:"up"</code> in the target response before the fault; timestamps and scrape durations vary. Expect the instant <code>value</code> sample to fall to "0" then return to "1", while worker says <code>ready</code>. If both fail, you did not isolate the reader. Recovered scrape coverage does not backfill missed windows. No extra resources; use <a href="#lab-setup">stack setup</a> teardown if not continuing.</p>
 
 <p id="OBS04-stop"><strong>Intensive stop and evidence:</strong> Share the core stack with OBS06–13. Do one reader stop/start after the baseline. Stop when the target is up again; keep its identity, failed scrape and unchanged readiness.</p>
 </section>

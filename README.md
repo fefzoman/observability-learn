@@ -46,7 +46,7 @@ curl -fsS http://127.0.0.1:18081/ready
 
 Repeat readiness curls if containers are still starting. Wait until
 `RUN_START + 65` Unix seconds, confirm six closed windows in the reader logs,
-and follow the [integrated runbook](lab/runbook.md).
+and follow the [integrated runbook](index.html#live-runbook).
 The worker is driven by its schedule, never by a scraper or HTTP request. The
 reader mounts delivery bytes read-only and writes its own SQLite evidence to
 a separate volume. After all windows close, run
@@ -83,7 +83,7 @@ docker image rm "${PROJECT:?set project from setup}-app:1"
 ## Checks and authoring
 
 - `make build` regenerates the committed offline HTML from the chapter
-  fragments, the site shell and `CURRICULUM.md`. Do not edit generated sections
+  fragments, the site shell and the lesson metadata in `tools/build.py`. Do not edit generated sections
   in `index.html`.
 - `make verify` (Python 3.11+, Node 18+) checks the build, lesson coverage, local links, fixtures and
   JavaScript syntax without opening a network connection.

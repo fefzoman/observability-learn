@@ -39,9 +39,35 @@
 <p>The reading route controls Contents, Previous, Next and Resume. Bookmarks still open in either mode. In intensive weeks use the linked excerpt, experiment and stop point, reusing the same run across lessons. The remainder and plus-marked lessons belong to the full route.</p>
 <p>Assumed: Python, SQL, Linux processes, HTTP, containers and basic Kubernetes. Observability concepts start from first principles. For the first experiment, use Python 3.10+ and a shell from the repository root. The optional live stack needs a disposable Docker context; no services are required to read this page.</p>
 </section>
+<details><summary>What to demonstrate in the integrated lab</summary>
+<p>Run six windows with one duplicate and one missing output. Keep readiness healthy. In a separate run stop the independent reader across one scheduled opportunity and reconcile twice. Use the unseen packets before inspecting the fault settings.</p>
+<p><strong>Pass criteria</strong> · Contrast 4/6 good with 4/5 observed, 5/6 coverage and a true range of 4/6–5/6. Correlate dashboard, logs, trace and receipt, and verify local firing and recovery. Submit dashboard JSON, queries, rule tests and a runbook. Compare application, network and infrastructure faults.</p>
+</details>
 <section class="chapter" id="weeks"><h2>Intensive path and further study</h2>
 <p>Week 5: start one six-window stack after the byte replay; keep its baseline for Week 6, or start a fresh named project if you tore it down. Kubernetes is a separate lab. Week 6: reuse the same delivery keys for the dashboards, webhook, logs and trace; use the blind incident to test the whole chain. Week 8: reuse the series budget and coverage report rather than repeating ingestion. Under each lesson, start at Excerpt, read through the Experiment heading, and use the focused stop-and-save instructions to limit work in your assigned block.</p><!--WEEKS--></section>
-<footer class="lesson-nav"><a href="#capstone">Integrated incident</a><a href="README.md">Lab setup and checks</a></footer>
+<footer class="lesson-nav"><a href="#capstone">Integrated incident</a><a href="#lab-setup">Lab setup and checks</a></footer>
+<section class="chapter" id="lab-setup"><h2>Run the disposable stack</h2>
+<p>Use Bash, Docker Compose v2, curl, a free set of the loopback ports in <a href="compose.yaml">compose.yaml</a>, and an <strong>owned local Docker context</strong>. Do not run on a shared Docker daemon. Public images and the Python build need network access on first use. The core route uses Loki for logs and Tempo for traces; Elastic and Jaeger are optional. All data is synthetic, the Grafana login <code>student / local-only-study</code> is fake, and the webhook goes only to the lab receiver. Do not expose ports or reuse the lab credentials elsewhere.</p>
+<p>In one shell:</p>
+<pre class="bash"><code>export PROJECT=&quot;obslab-$(date +%s)-$$&quot;
+export RUN_START=1 WINDOW_SECONDS=10 WINDOW_COUNT=6 REPAIR=0
+export LOGICAL_START=2026-01-01T10:00:00Z TRACE_ENDPOINT=http://otel:4318
+docker compose -p &quot;$PROJECT&quot; --profile logs --profile traces pull --ignore-buildable
+docker compose -p &quot;$PROJECT&quot; build worker
+docker compose -p &quot;$PROJECT&quot; --profile logs --profile traces up -d \
+  receiver prometheus alertmanager node blackbox grafana loki alloy otel tempo</code></pre>
+<p>Wait for <code>curl -fsS http://127.0.0.1:13100/ready</code> and <code>curl -fsS http://127.0.0.1:13200/ready</code> to succeed and inspect <code>docker compose -p "$PROJECT" ps</code> if any service exits. Then schedule a fresh run at least 20 seconds in the future so the independent reader is ready:</p>
+<pre class="bash"><code>export RUN_START=$(($(date +%s)+20))
+docker compose -p &quot;$PROJECT&quot; up -d --no-build worker reader
+curl -fsS http://127.0.0.1:18080/ready
+curl -fsS http://127.0.0.1:18081/ready</code></pre>
+<p>Repeat readiness curls if containers are still starting. Wait until <code>RUN_START + 65</code> Unix seconds, confirm six closed windows in the reader logs, and follow the <a href="#live-runbook">integrated runbook</a>. The worker is driven by its schedule, never by a scraper or HTTP request. The reader mounts delivery bytes read-only and writes its own SQLite evidence to a separate volume. After all windows close, run <code>docker compose -p "$PROJECT" exec -T reader python -m lab.evidence /evidence/reader.sqlite</code> twice to check reconciliation. The schedule is independent of both files and telemetry. The JSON carries logical scheduled UTC and actual observed UTC (null if unknown). This accelerated run uses real process clocks and independent reads, but explicitly maps each ten-second teaching slot to one logical ten-minute UTC key. It is not a test of real ten-minute scheduling. For six actual ten-minute slots, set <code>WINDOW_SECONDS=600</code>, set <code>RUN_START</code> to an upcoming UTC multiple of 600 seconds with startup margin, and set <code>LOGICAL_START</code> to that same instant as ISO 8601 UTC. Keep <code>WINDOW_COUNT=6</code> to bound the run. A worker/reader starting late does not fabricate historical verdicts.</p>
+<p>Use a new project and a new start time for a clean replay; set <code>REPAIR=1</code> to remove the data faults, not to overwrite old evidence. For OBS14, add <code>--profile compare</code> and start <code>collector-dual jaeger</code> as well as Tempo before the worker, with <code>TRACE_ENDPOINT=http://collector-dual:4318</code>. For OBS10, use a separate project with <code>--profile elastic</code>; install the index template before you start Logstash or the workload. Do not run parallel projects on the default loopback ports. OBS15 requires an independently provisioned disposable local Kubernetes context; it never uses the default context implicitly.</p>
+<p>Preserve any evidence you need first. Remove <strong>only</strong> the project you created:</p>
+<pre class="bash"><code>docker compose -p &quot;${PROJECT:?set project from setup}&quot; \
+  --profile logs --profile traces --profile compare --profile elastic down --volumes
+docker image rm &quot;${PROJECT:?set project from setup}-app:1&quot;</code></pre>
+</section>
 </article>
 <!--LESSONS-->
 <article id="capstone"><h1 tabindex="-1">Integrated incident</h1>
@@ -51,8 +77,49 @@
 # Replace dashboard with the plane you choose:
 # logs, trace, receipt, notification, recovery
 od -An -tx1 lab/fixtures/report.txt</code></pre>
-<p>Correlate source, scheduled UTC, attempt, ingest versus event time and the trace link. Verify the page with the notification identity, then decide whether resolution is enough proof of recovery. The packet is a fixture; it creates no resources. Follow the <a href="lab/runbook.md">live runbook</a> to collect local webhook and recovery evidence.</p>
-<details><summary>Worked answer and evidence rubric</summary><p>Score one point each for: (1) choosing the independent receipt and bytes over another HTTP test; (2) matching the fine panel, invalid read and producer’s written event by key and attempt, explaining the late Loki visibility; (3) following the reader’s link to the fast publish rather than using it as a parent or blaming queue time; (4) choosing reconciliation and matching local firing and resolved by reader identity; (5) proving two subsequent good keys while preserving the invalid historical verdict. Five points is a complete diagnosis; notification resolution alone earns no recovery point.</p></details></section></article>
+<p>Correlate source, scheduled UTC, attempt, ingest versus event time and the trace link. Verify the page with the notification identity, then decide whether resolution is enough proof of recovery. The packet is a fixture; it creates no resources. Follow the <a href="#live-runbook">live runbook</a> to collect local webhook and recovery evidence.</p>
+<details><summary>Worked answer and evidence rubric</summary><p>Score one point each for: (1) choosing the independent receipt and bytes over another HTTP test; (2) matching the fine panel, invalid read and producer’s written event by key and attempt, explaining the late Loki visibility; (3) following the reader’s link to the fast publish rather than using it as a parent or blaming queue time; (4) choosing reconciliation and matching local firing and resolved by reader identity; (5) proving two subsequent good keys while preserving the invalid historical verdict. Five points is a complete diagnosis; notification resolution alone earns no recovery point.</p></details></section>
+<section class="chapter" id="live-runbook"><h2>Collect the incident evidence</h2>
+<p>Start with the unseen <a href="#case-b">packet B</a>. Its timestamps and webhooks are fixtures, not recordings. The live rehearsal below uses only the owned local Compose stack, one log backend (Loki) and one trace backend (Tempo).</p>
+<h2>Live rehearsal (8–12 minutes plus image setup)</h2>
+<p>From the repository root, follow the <a href="#lab-setup">stack setup</a> in a unique project, but omit Alloy from the initial <code>up</code> if rehearsing delayed ingestion. Both reader stdout and its SQLite journal continue to work without Alloy. Keep worker readiness healthy. Do not inspect the injected faults until you have written a hypothesis and chosen a discriminating check.</p>
+<ol type="1">
+<li>In Grafana's Delivery dashboard ask whether a single bad interval could fall between evaluation points. Compare the broad panel to a short range and the Prometheus instant/range query for <code>delivery_last_window_bad</code>. Use the query inspector to record the step. A good health panel is not a measurement of the report.</li>
+<li>About 23 seconds after RUN_START with teaching slots, the second key has closed. Read the independent journal and the actual bytes. Capture Loki's response before enabling Alloy, then repeat the query after ingestion catches up. Select event time for comparison but use Loki's ingestion timeline to find delayed entries.</li>
+<li>In Tempo fetch the reader's trace ID from the Loki event, then check its link to the worker publish span. Compare span durations in that worker trace. A separate slow trace exists in the run; joining on the wrong key can make a healthy publish look slow. Check <code>receipt.json</code> for the attempt and key, but use the reader's journal for the independent read.</li>
+<li>Rehearse observer loss in another fresh run, or during this one: stop reader A about 36 seconds after RUN_START and start it about 46 seconds after RUN_START. The good 10:30 read can already be in its journal; the restarted reader must wait for a new opportunity, not infer 10:40 from the current disk. These times assume WINDOW_SECONDS=10.</li>
+</ol>
+<pre class="bash"><code>curl -fsS http://127.0.0.1:18080/ready
+find_window() {
+  curl -fsSG --max-time 5 http://127.0.0.1:13100/loki/api/v1/query_range \
+    --data-urlencode &#39;query={service=&quot;delivery&quot;,component=&quot;reader&quot;} | json | interval=&quot;2026-01-01T10:10:00Z&quot;&#39;
+}
+find_window  # empty before collection starts
+docker compose -p &quot;$PROJECT&quot; --profile logs up -d alloy
+# Repeat after the first Alloy file scan and batch:
+find_window
+docker compose -p &quot;$PROJECT&quot; exec -T reader cat /data/1/report.txt /data/1/receipt.json
+docker compose -p &quot;$PROJECT&quot; logs --no-color --no-log-prefix receiver</code></pre>
+<p>After at least RUN_START + 65, run reconciliation twice:</p>
+<pre class="bash"><code>docker compose -p &quot;$PROJECT&quot; exec -T reader python -m lab.evidence /evidence/reader.sqlite
+docker compose -p &quot;$PROJECT&quot; exec -T reader python -m lab.evidence /evidence/reader.sqlite
+curl -fsSG http://127.0.0.1:19090/api/v1/query \
+  --data-urlencode &#39;query=delivery:reader_healthy&#39;</code></pre>
+<details>
+<summary>Expected results and decision</summary>
+
+<ul>
+<li>The 10:10 producer says written and HTTP stays 200; the 10:10 independent receipt is invalid for attempt 1-1. Duplicate bytes establish application harm even when Loki has not caught up. A slow span at 10:30 does not explain an invalid 10:10 delivery.</li>
+<li>Continuous coverage yields 4/6 good, one invalid and one proven miss. With the isolated reader outage, report 4/5 observed, 5/6 coverage and a true interval of 4/6–5/6. Never promote an unobserved key to good or bad from a late file. Reconciliation is nondestructive and idempotent.</li>
+<li>The local receiver should show firing and resolved notices for the corrupt window. Compare coverage-firing and coverage-resolved timestamps to the stop and restart, not to startup noise. A resolution only means an expression cleared. Verify at least two later good windows or rerun <code>REPAIR=1</code> in a fresh project and require 6/6 independently good; never repair history retroactively.</li>
+</ul>
+</details>
+
+<p>For the automated accelerated trial use <code>make integration</code>; it delays Alloy, checks the journal and cross-signal evidence, stops the reader across the 10:40 opportunity and verifies local notifications. For a fully observed counterexample leave the reader running and use <code>python3 -m lab.experiments coverage</code> as the deterministic reference for the expected reconciliation. A hard network fault instead requires comparing direct HTTP and the probe's own vantage; for suspected CPU limits use OBS15’s cgroup and scheduling checks.</p>
+<h2>Submit and clean up</h2>
+<p>Submit dashboard JSON or inspector output, the query step and trace/link IDs, exact PromQL and LogQL, the raw byte check and versioned receipt, repeated reconciliation, and matched local firing/resolved notifications. State the discriminating check, your decision, and the observation that would overturn it. Mark fixture evidence separately. Save only synthetic evidence before <a href="#lab-setup">cleaning up the named project</a>.</p>
+</section>
+</article>
 <article id="progress"><h1 tabindex="-1">Progress and backups</h1>
 <p>Progress is self-reported. Reserve “Live” for a real observer and backend run, not a fixture or simulation. Notes should not include secrets or production data.</p>
 <div id="backup" hidden><p id="count"></p><button id="export" type="button">Export JSON</button>

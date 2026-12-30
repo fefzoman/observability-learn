@@ -1,6 +1,6 @@
 # Course upgrade and acceptance
 
-Author in `lessons/`, `assets/` and `CURRICULUM.md`; regenerate `index.html`
+Author in `lessons/`, `assets/` and the lesson metadata in `tools/build.py`; regenerate `index.html`
 with `make build`. Week 5 shares one delivery baseline; Week 6 reuses it for
 signal correlation; Week 8 reuses the labels and closure evidence for cost.
 The full route retains all original outcomes and optional backends. No
