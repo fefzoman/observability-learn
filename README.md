@@ -6,6 +6,10 @@ Bash only. It reads actual files with a simulated observation clock; do not
 record it as a live backend run. The [week index](index.html#weeks) gives the
 intensive path; full course order and further study are in the contents.
 
+OBS17's optional PERF20 link expects the standard sibling checkout
+`../perfomance-learn/`. If yours is named `../performance-learn/`, use the
+local alias link in OBS17. Without either checkout, use the OBS17 experiment.
+
 ## Run the disposable stack
 
 Use Bash, Docker Compose v2, curl, a free set of the loopback ports in

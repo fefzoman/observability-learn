@@ -77,6 +77,7 @@ class SiteTest(unittest.TestCase):
             "../k8s-learn/modules/workload-operations/placement-and-eviction/index.html",
             "../docker-learn/index.html",
             "../cicd-learn/index.html",
+            "../perfomance-learn/index.html",
             "../performance-learn/index.html",
         }
         for url in self.page.links:
@@ -89,8 +90,8 @@ class SiteTest(unittest.TestCase):
                     self.assertIn(parsed.fragment, self.page.ids)
                     continue
                 target = ROOT / path
-                if path in sibling_files and not target.exists():
-                    continue
+                if path in sibling_files and not (ROOT.parent / Path(path).parts[1]).exists():
+                    self.skipTest(f"optional sibling checkout unavailable: {path}")
                 self.assertTrue(target.is_file(), target)
                 if parsed.fragment:
                     self.assertIn(parsed.fragment, Page(target.read_text()).ids)
@@ -101,6 +102,13 @@ class SiteTest(unittest.TestCase):
             self.assertEqual(len(attrs["aria-labelledby"].split()), 2)
             for id_ in attrs["aria-labelledby"].split():
                 self.assertIn(id_, self.page.ids)
+
+    def test_perf20_link_contract(self):
+        lesson = Page((ROOT / "lessons/OBS17.html").read_text())
+        self.assertEqual([url for url in lesson.links if urlsplit(url).fragment == "PERF20-lab"],
+                         ["../perfomance-learn/index.html#PERF20-lab",
+                          "../performance-learn/index.html#PERF20-lab"])
+        self.assertIn("#OBS17-lab", lesson.links)
 
     def test_record_contract_standard_clone(self):
         link = "../c-learn/lessons/29-file-records.html#record-trace"
