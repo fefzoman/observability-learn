@@ -2,4 +2,7 @@
 !lab/
 !lab/*.py
 !lab/scenario.json
+!lab/fixtures/
+!lab/fixtures/packet.json
+!lab/fixtures/report.txt
 !lab/requirements.txt

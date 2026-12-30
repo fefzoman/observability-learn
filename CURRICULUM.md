@@ -33,6 +33,6 @@ Follow module order for the complete course. For the intensive path, complete th
 
 ## Integrated lab
 
-Run six windows with one duplicate and one missing output. Keep readiness healthy. Then stop only the exporter.
+Run six windows with one duplicate and one missing output. Keep readiness healthy. In a separate run stop the independent reader across one scheduled opportunity and reconcile twice. Use the unseen packets before inspecting the fault settings.
 
-**Pass criteria** · Show 4/6 good windows, a separate coverage alert and a trace locating a delay. Submit dashboard JSON, queries, rule tests and a runbook. Compare application, network and infrastructure faults.
+**Pass criteria** · Contrast 4/6 good with 4/5 observed, 5/6 coverage and a true range of 4/6–5/6. Correlate dashboard, logs, trace and receipt, and verify local firing and recovery. Submit dashboard JSON, queries, rule tests and a runbook. Compare application, network and infrastructure faults.

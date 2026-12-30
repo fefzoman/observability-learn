@@ -1,5 +1,5 @@
 x-app: &app
-  image: observability-course-app:1
+  image: "${COMPOSE_PROJECT_NAME}-app:1"
   build:
     context: .
     dockerfile: lab/Dockerfile
@@ -24,7 +24,7 @@ services:
     environment:
       <<: *schedule
       ROLE: reader
-    volumes: ["deliveries:/data:ro", "events:/logs"]
+    volumes: ["deliveries:/data:ro", "events:/logs", "evidence:/evidence"]
     ports: ["127.0.0.1:18081:8080"]
   receiver:
     <<: *app
@@ -112,3 +112,4 @@ services:
 volumes:
   deliveries:
   events:
+  evidence:

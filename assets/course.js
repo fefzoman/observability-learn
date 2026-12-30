@@ -4,7 +4,8 @@ const $ = id => document.getElementById(id);
 const chapters = [...document.querySelectorAll('article[data-week]')];
 const evidence = Object.fromEntries(chapters.map(chapter => [chapter.id, chapter.dataset.evidence]));
 const ids = chapters.map(chapter => chapter.id);
-const intensive = ['5','6','8'].flatMap(week => chapters.filter(chapter => chapter.dataset.week === week).map(chapter => chapter.id));
+const intensive = [...document.querySelectorAll('aside [data-route="intensive"] a[href^="#OBS"]')]
+  .map(link => link.hash.slice(1));
 const forms = chapters.map(chapter => $(chapter.id + '-progress'));
 const compactMenu = matchMedia('(max-width:760px)');
 const namespace = 'observability-learn:v1';
@@ -37,6 +38,7 @@ function render() {
   }
   $('count').textContent = `${done}/${ids.length} chapters complete`;
   $('order').value = state.order;
+  for (const nav of document.querySelectorAll('[data-route]')) nav.hidden = nav.dataset.route !== state.order;
   const task = nextTask(state.order === 'intensive' ? intensive : ids, state.lessons);
   $('resume').href = task.href;
   $('resume').textContent = task.label;

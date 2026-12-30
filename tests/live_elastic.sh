@@ -6,6 +6,9 @@ dc() { docker compose -p "$project" --profile elastic "$@"; }
 cleanup() {
   local status=$?
   dc down --volumes --timeout 5 || status=1
+  if docker image inspect "$project-app:1" >/dev/null 2>&1; then
+    docker image rm "$project-app:1" || status=1
+  fi
   exit "$status"
 }
 trap cleanup EXIT
@@ -18,6 +21,7 @@ wait_http() {
   dc ps >&2
   return 1
 }
+dc build worker
 dc up -d --no-build elasticsearch kibana
 wait_http http://127.0.0.1:19200/_cluster/health
 bash lab/elastic-bootstrap.sh

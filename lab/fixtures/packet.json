@@ -1,0 +1,28 @@
+{
+  "A": {
+    "dashboard": {"scheduled_closed": 6, "observed_closed": 5, "readiness_http": 200, "reader_up_at_slot": 0},
+    "targets": {"reader": "dial: connection refused", "worker": "up"},
+    "journal": ["good", "invalid", "good", "good", "unknown", "good"],
+    "recovery": {"reader_up": 1, "next_good": true, "historical_coverage": "5/6"}
+  },
+  "B": {
+    "dashboard": {"readiness_http": 200, "reader_up": 1, "coarse_bad": [0, 0], "fine_bad": [0, 0, 1, 0, 0, 0]},
+    "logs": [
+      {"ingested_utc": "2026-01-01T10:23:00Z", "event_utc": "2026-01-01T10:10:02Z", "source": "stock", "scheduled_utc": "2026-01-01T10:10:00Z", "attempt_id": "1-1", "stage": "publish", "result": "written", "trace": "11111111111111111111111111111111"},
+      {"ingested_utc": "2026-01-01T10:23:00Z", "event_utc": "2026-01-01T10:20:00Z", "source": "stock", "scheduled_utc": "2026-01-01T10:10:00Z", "attempt_id": "1-1", "stage": "check", "result": "invalid", "trace": "22222222222222222222222222222222"}
+    ],
+    "trace": {"reader_trace": "22222222222222222222222222222222", "links_to_publish_trace": "11111111111111111111111111111111", "queue_ms": 40, "publish_ms": 8},
+    "receipt": {"schema_version": 1, "source": "stock", "scheduled_utc": "2026-01-01T10:10:00Z", "attempt_id": "1-1", "observed_utc": "2026-01-01T10:10:03Z", "body_verdict": "invalid", "delivery_verdict": "invalid"},
+    "notification": [
+      {"alertname": "DeliveryDeadlineMissed", "source": "stock", "job": "reader", "instance": "reader:8080", "status": "firing"},
+      {"alertname": "DeliveryDeadlineMissed", "source": "stock", "job": "reader", "instance": "reader:8080", "status": "resolved"}
+    ],
+    "recovery": {"new_schedule_keys": ["2026-01-01T10:20:00Z", "2026-01-01T10:30:00Z"], "new_verdicts": ["good", "good"], "old_verdict": "invalid"}
+  },
+  "C": {
+    "dashboard": {"readiness_http": 200, "p95_ms": 75, "last_hour_trace_search_hits": 0},
+    "ingest": {"candidate_count": 100, "retained_count": 10, "selected_keys": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]},
+    "independent": {"bad_key": 73, "attempt_ms": 1600, "deadline_missed": true},
+    "recovery": {"candidate_count": 100, "retained_count": 11, "retained_keys_include": 73, "journal_count": 100}
+  }
+}

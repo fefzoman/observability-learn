@@ -9,10 +9,12 @@ from pathlib import Path
 from threading import Lock, Thread
 import time
 
-from lab.ledger import SCENARIO, SOURCE, classify, key, output, publish, read_output
+from lab.evidence import Journal
+from lab.ledger import SCENARIO, SOURCE, classify, evidence_row, key, output, publish, read_output
 
 ROOT = Path(os.getenv("LAB_DATA", "/data"))
 LOGS = Path(os.getenv("LAB_LOGS", "/logs"))
+EVIDENCE = Path(os.getenv("LAB_EVIDENCE", "/evidence"))
 ROLE = os.getenv("ROLE", "worker")
 REPAIR = os.getenv("REPAIR") == "1"
 PERIOD = int(os.getenv("WINDOW_SECONDS", "600"))
@@ -20,16 +22,16 @@ COUNT = int(os.getenv("WINDOW_COUNT", "0"))
 EPOCH = float(os.getenv("RUN_START") or datetime.fromisoformat(key(0)).timestamp())
 BUCKETS = (0.1, 0.5, 1, 2, 5, float("inf"))
 RESULTS = ("good", "invalid", "missing", "stale", "late")
-counts = Counter({result: 0 for result in RESULTS})
 buckets = Counter({bound: 0 for bound in BUCKETS})
-state = {"attempts": 0, "busy": 0, "sum": 0., "tick": time.time(), "last_good": 0, "bad": 0}
+state = {"attempts": 0, "busy": 0, "sum": 0., "tick": 0}
 lock = Lock()
 tracer = None
+journal = None
 
 
 def event(stage, result, index=None, **details):
     data = dict(ts=datetime.now(timezone.utc).isoformat(), source=SOURCE,
-                component=ROLE, stage=stage, result=result, **details)
+                component=ROLE, stage=stage, result=result) | details
     if index is not None:
         data.update(interval=key(index), attempt=data.get("attempt") or f"{index}-1")
     line = json.dumps(data)
@@ -60,7 +62,9 @@ def reader_span(record):
         yield None
         return
     from opentelemetry import propagate, trace
-    parent = trace.get_current_span(propagate.extract(record.get("context", {}))).get_span_context()
+    context = record.get("context")
+    carrier = {k: v for k, v in context.items() if isinstance(v, str)} if isinstance(context, dict) else {}
+    parent = trace.get_current_span(propagate.extract(carrier)).get_span_context()
     links = [trace.Link(parent)] if parent.is_valid else []
     with span("reader.check", links=links) as current:
         yield current
@@ -100,32 +104,44 @@ def produce(index):
         state["busy"] = 0
 
 
-def observe(index, deadline):
+def observe(index, due, deadline):
     observed, record = None, {}
+    last_poll, covered = due, True
     while time.time() < deadline:
+        poll = time.time()
+        covered &= poll - last_poll <= 1
+        last_poll = poll
         with lock:
             state["tick"] = time.time()
         try:
-            record, observed = read_output(ROOT, index), time.time()
-            if classify(index, record, observed, deadline) == "good":
+            candidate, stamp = read_output(ROOT, index), time.time()
+            if not due <= stamp < deadline:
+                continue
+            record, observed = candidate, stamp
+            if classify(index, record, observed, due, deadline) == "good":
+                journal.save(evidence_row(index, record, observed, "good"), deadline)
                 wait_until(deadline, heartbeat=True)
                 break
         except FileNotFoundError:
             pass
         except (UnicodeError, ValueError):
-            record, observed = {}, time.time()
+            stamp = time.time()
+            if due <= stamp < deadline:
+                record, observed = {}, stamp
         wait_until(min(deadline, time.time() + .25), heartbeat=True)
-    result = classify(index, record, observed, deadline)
+    result = classify(index, record, observed, due, deadline)
+    # shortcut: 1s poll continuity assumes a local clock and volume, use a durable probe in production
+    if result != "good" and (not covered or deadline - last_poll > 1):
+        result = "unknown"
+    row = evidence_row(index, record, observed, result)
+    if result != "unknown":
+        journal.save(row, deadline)
     with reader_span(record) as current:
         trace_id = format(current.get_span_context().trace_id, "032x") if current else None
         event("check", result, index, attempt=record.get("attempt") or "-",
-              observed_at=observed, deadline=deadline, trace_id=trace_id)
+              observed_at=observed, deadline=deadline, trace_id=trace_id, **row)
     with lock:
         state["tick"] = time.time()
-        counts[result] += 1
-        state["bad"] = int(result != "good")
-        if result == "good":
-            state["last_good"] = observed
 
 
 def schedule():
@@ -135,7 +151,7 @@ def schedule():
         due = EPOCH + index * PERIOD
         wait_until(due, heartbeat=ROLE == "reader")
         if ROLE == "reader":
-            observe(index, due + PERIOD)
+            observe(index, due, due + PERIOD)
         else:
             produce(index)
         index += 1
@@ -144,16 +160,26 @@ def schedule():
 
 
 def metrics():
+    if ROLE == "reader":
+        now = time.time()
+        closed = journal.closed(now)
+        counts = Counter(row["delivery_verdict"] for row in closed.values())
+        last_good = max((datetime.fromisoformat(row["observed_utc"].replace("Z", "+00:00")).timestamp()
+                         for row in closed.values() if row["delivery_verdict"] == "good"), default=0)
+        completed = max(0, int((now - EPOCH) // PERIOD))
+        if COUNT:
+            completed = min(COUNT, completed)
+        latest = closed.get(key(completed - 1)) if completed else None
+        return "\n".join([
+            "# TYPE delivery_windows_total counter",
+            *(f'delivery_windows_total{{source="{SOURCE}",result="{name}"}} {counts[name]}'
+              for name in RESULTS),
+            f'delivery_reader_heartbeat_seconds{{source="{SOURCE}"}} {state["tick"]}',
+            f'delivery_last_good_timestamp_seconds{{source="{SOURCE}"}} {last_good}',
+            *([f'delivery_last_window_bad{{source="{SOURCE}"}} {int(latest["delivery_verdict"] != "good")}']
+              if latest else []),
+        ]) + "\n"
     with lock:
-        if ROLE == "reader":
-            return "\n".join([
-                "# TYPE delivery_windows_total counter",
-                *(f'delivery_windows_total{{source="{SOURCE}",result="{name}"}} {value}'
-                  for name, value in counts.items()),
-                f'delivery_reader_heartbeat_seconds {state["tick"]}',
-                f'delivery_last_good_timestamp_seconds{{source="{SOURCE}"}} {state["last_good"]}',
-                f'delivery_last_window_bad{{source="{SOURCE}"}} {state["bad"]}',
-            ]) + "\n"
         return "\n".join([
             "# TYPE delivery_attempts_total counter",
             f'delivery_attempts_total{{source="{SOURCE}"}} {state["attempts"]}',
@@ -209,10 +235,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    global tracer
+    global tracer, journal
     if os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT") and ROLE != "receiver":
         tracer = enable_tracing()
     if ROLE in ("reader", "worker"):
+        if ROLE == "reader":
+            EVIDENCE.mkdir(parents=True, exist_ok=True)
+            journal = Journal(EVIDENCE / "reader.sqlite")
         LOGS.mkdir(parents=True, exist_ok=True)
         Thread(target=schedule, daemon=True).start()
     with ThreadingHTTPServer(("0.0.0.0", 8080), Handler) as server:

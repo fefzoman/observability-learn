@@ -22,7 +22,8 @@
 <div class="layout">
 <aside>
 <details id="menu" open><summary>Course contents <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14m7-10-3 3 3 3"/></svg></summary>
-<nav aria-label="Full course contents"><ol><li><a href="#home" aria-current="location">Course overview</a></li><!--CONTENTS--></ol></nav>
+<nav data-route="full" aria-label="Full course contents"><ol><li><a href="#home" aria-current="location">Course overview</a></li><!--CONTENTS--></ol></nav>
+<nav data-route="intensive" aria-label="Intensive week contents" hidden><ol><li><a href="#home">Course overview</a></li><!--INTENSIVE-CONTENTS--></ol></nav>
 </details>
 </aside>
 <main id="main" tabindex="-1">
@@ -34,15 +35,24 @@
 </header>
 <section class="chapter">
 <h2>Choose your route</h2>
-<label id="order-control" hidden>Resume follows <select id="order"><option value="full">Full course</option><option value="intensive">Intensive weeks</option></select></label>
-<p>Use the contents in order for the complete course. For intensive study, follow the numbered weeks below; return to the plus-marked lessons afterwards. Week 8 builds on the signal and objective work from Weeks 5 and 6.</p>
+<label id="order-control" hidden>Reading route <select id="order"><option value="full">Full course</option><option value="intensive">Intensive weeks</option></select></label>
+<p>The reading route controls Contents, Previous, Next and Resume. Bookmarks still open in either mode. In intensive weeks use the linked excerpt, experiment and stop point, reusing the same run across lessons. The remainder and plus-marked lessons belong to the full route.</p>
 <p>Assumed: Python, SQL, Linux processes, HTTP, containers and basic Kubernetes. Observability concepts start from first principles. For the first experiment, use Python 3.10+ and a shell from the repository root. The optional live stack needs a disposable Docker context; no services are required to read this page.</p>
 </section>
-<section class="chapter" id="weeks"><h2>Intensive path and further study</h2><!--WEEKS--></section>
+<section class="chapter" id="weeks"><h2>Intensive path and further study</h2>
+<p>Week 5: start one six-window stack after the byte replay; keep its baseline for Week 6, or start a fresh named project if you tore it down. Kubernetes is a separate lab. Week 6: reuse the same delivery keys for the dashboards, webhook, logs and trace; use the blind incident to test the whole chain. Week 8: reuse the series budget and coverage report rather than repeating ingestion. Under each lesson, start at Excerpt, read through the Experiment heading, and use the focused stop-and-save instructions to limit work in your assigned block.</p><!--WEEKS--></section>
 <footer class="lesson-nav"><a href="#capstone">Integrated incident</a><a href="README.md">Lab setup and checks</a></footer>
 </article>
 <!--LESSONS-->
-<article id="capstone"><h1 tabindex="-1">Integrated incident</h1><p>Recover the reader's delivery path, not just the worker.</p><p><a href="lab/runbook.md">Runbook and evidence submission</a></p></article>
+<article id="capstone"><h1 tabindex="-1">Integrated incident</h1>
+<section id="case-b" class="chapter"><h2>Unseen check · packet B</h2>
+<p>8 minutes · repository root · Python 3.10+. The operator reports a disputed delivery, the overview looks healthy, and one view has not caught up. You have one check before deciding whether to page. Choose it and say what result would make you change the decision.</p>
+<pre tabindex="0"><code>python3 -m lab.incident B dashboard
+# Replace dashboard with the plane you choose:
+# logs, trace, receipt, notification, recovery
+od -An -tx1 lab/fixtures/report.txt</code></pre>
+<p>Correlate source, scheduled UTC, attempt, ingest versus event time and the trace link. Verify the page with the notification identity, then decide whether resolution is enough proof of recovery. The packet is a fixture; it creates no resources. Follow the <a href="lab/runbook.md">live runbook</a> to collect local webhook and recovery evidence.</p>
+<details><summary>Worked answer and evidence rubric</summary><p>Score one point each for: (1) choosing the independent receipt and bytes over another HTTP test; (2) matching the fine panel, invalid read and producer’s written event by key and attempt, explaining the late Loki visibility; (3) following the reader’s link to the fast publish rather than using it as a parent or blaming queue time; (4) choosing reconciliation and matching local firing and resolved by reader identity; (5) proving two subsequent good keys while preserving the invalid historical verdict. Five points is a complete diagnosis; notification resolution alone earns no recovery point.</p></details></section></article>
 <article id="progress"><h1 tabindex="-1">Progress and backups</h1>
 <p>Progress is self-reported. Reserve “Live” for a real observer and backend run, not a fixture or simulation. Notes should not include secrets or production data.</p>
 <div id="backup" hidden><p id="count"></p><button id="export" type="button">Export JSON</button>

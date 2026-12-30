@@ -279,6 +279,42 @@
           }
         }
       ]
+    },
+    {
+      "id": 9,
+      "title": "Delivery · bad latest window (1 = bad)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "delivery-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "delivery_last_window_bad",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "delivery-prom"
+          },
+          "legendFormat": "{{source}} · {{instance}}"
+        }
+      ],
+      "description": "An unknown window is absent. Inspect query step: a coarse evaluation can skip a short failure."
     }
   ]
 }

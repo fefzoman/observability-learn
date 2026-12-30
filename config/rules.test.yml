@@ -3,12 +3,18 @@ evaluation_interval: 2s
 tests:
   - interval: 2s
     input_series:
-      - series: 'up{job="reader",instance="reader:8080"}'
-        values: '1 1 1 1 1 0 0 0 1 1'
-      - series: 'delivery_reader_heartbeat_seconds{job="reader",instance="reader:8080"}'
+      - series: 'up{source="stock",job="reader",instance="reader:8080"}'
+        values: '1 1 1 1 1 0 stale _ 1 1'
+      - series: 'delivery_reader_heartbeat_seconds{source="stock",job="reader",instance="reader:8080"}'
         values: '0 2 4 6 8 stale _ _ 16 18'
       - series: 'delivery_last_window_bad{source="stock",job="reader",instance="reader:8080"}'
-        values: '0 0 1 0 0 stale _ _ 0 0'
+        values: '0 0 1 0 0 1 1 1 0 0'
+      - series: 'up{source="stock",job="reader",instance="reader-b:8080"}'
+        values: '1+0x9'
+      - series: 'delivery_reader_heartbeat_seconds{source="stock",job="reader",instance="reader-b:8080"}'
+        values: '0+2x9'
+      - series: 'delivery_last_window_bad{source="stock",job="reader",instance="reader-b:8080"}'
+        values: '0 0 0 0 0 1 1 1 0 0'
     alert_rule_test:
       - eval_time: 4s
         alertname: DeliveryDeadlineMissed
@@ -19,9 +25,14 @@ tests:
         alertname: DeliveryDeadlineMissed
         exp_alerts: []
       - eval_time: 14s
+        alertname: DeliveryDeadlineMissed
+        exp_alerts:
+          - exp_labels: {source: stock, job: reader, instance: "reader-b:8080", severity: page}
+            exp_annotations: {summary: "Check the reader's last closed interval and reconcile output."}
+      - eval_time: 14s
         alertname: ObserverCoverageLost
         exp_alerts:
-          - exp_labels: {job: reader, instance: "reader:8080", severity: page}
+          - exp_labels: {source: stock, job: reader, instance: "reader:8080", severity: page}
             exp_annotations: {summary: "Restore reader coverage; delivery impact is unknown."}
       - eval_time: 16s
         alertname: ObserverCoverageLost
@@ -56,7 +67,7 @@ tests:
       - eval_time: 4s
         alertname: ObserverCoverageLost
         exp_alerts:
-          - exp_labels: {job: reader, severity: page}
+          - exp_labels: {source: stock, job: reader, instance: "reader:8080", severity: page}
             exp_annotations: {summary: "Restore reader coverage; delivery impact is unknown."}
   - interval: 1m
     input_series:
@@ -90,3 +101,74 @@ tests:
         exp_samples:
           - labels: '{}'
             value: 0.75
+  - interval: 5m
+    input_series:
+      - series: 'up{source="stock",job="reader",instance="reader:8080"}'
+        values: '1+0x20'
+      - series: 'delivery_reader_heartbeat_seconds{source="stock",job="reader",instance="reader:8080"}'
+        values: '0+300x13 stale 4500+300x5'
+      - series: 'delivery_windows_total{result="good",source="stock",job="reader",instance="reader:8080"}'
+        values: '0+9x14 216+90x5'
+      - series: 'delivery_windows_total{result="invalid",source="stock",job="reader",instance="reader:8080"}'
+        values: '0+1x14 14+0x5'
+      - series: 'up{source="short-only",job="reader",instance="reader:8080"}'
+        values: '1+0x20'
+      - series: 'delivery_reader_heartbeat_seconds{source="short-only",job="reader",instance="reader:8080"}'
+        values: '0+300x20'
+      - series: 'delivery_windows_total{result="good",source="short-only",job="reader",instance="reader:8080"}'
+        values: '0+100x7 700+0x4'
+      - series: 'delivery_windows_total{result="invalid",source="short-only",job="reader",instance="reader:8080"}'
+        values: '0+0x7 1+1x4'
+      - series: 'up{source="long-only",job="reader",instance="reader:8080"}'
+        values: '1+0x20'
+      - series: 'delivery_reader_heartbeat_seconds{source="long-only",job="reader",instance="reader:8080"}'
+        values: '0+300x20'
+      - series: 'delivery_windows_total{result="good",source="long-only",job="reader",instance="reader:8080"}'
+        values: '0+0x6 1+1x5'
+      - series: 'delivery_windows_total{result="invalid",source="long-only",job="reader",instance="reader:8080"}'
+        values: '0+20x5 100+0x6'
+      - series: 'up{source="quiet",job="reader",instance="reader:8080"}'
+        values: '1+0x20'
+      - series: 'delivery_reader_heartbeat_seconds{source="quiet",job="reader",instance="reader:8080"}'
+        values: '0+300x20'
+      - series: 'delivery_windows_total{result="good",source="quiet",job="reader",instance="reader:8080"}'
+        values: '0+0x12'
+      - series: 'delivery_windows_total{result="invalid",source="quiet",job="reader",instance="reader:8080"}'
+        values: '0+0x12'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: DeliveryFastBurn
+        exp_alerts:
+          - exp_labels: {source: stock, job: reader, instance: "reader:8080", severity: review}
+            exp_annotations: {summary: "Budget consumption is high over both lookbacks; check sample volume first."}
+      - eval_time: 70m
+        alertname: DeliveryFastBurn
+        exp_alerts: []
+      - eval_time: 95m
+        alertname: DeliveryFastBurn
+        exp_alerts: []
+    promql_expr_test:
+      - expr: 'delivery:good_ratio:30m{source="stock"}'
+        eval_time: 70m
+        exp_samples:
+          - labels: 'delivery:good_ratio:30m{source="stock",job="reader",instance="reader:8080"}'
+            value: 0.9
+      - expr: 'delivery:good_ratio:30m{source="quiet"}'
+        eval_time: 60m
+        exp_samples: []
+  - interval: 2s
+    input_series:
+      - series: 'up{source="stock",job="reader",instance="reader:8080"}'
+        values: '1+0x8'
+      - series: 'delivery_reader_heartbeat_seconds{source="stock",job="reader",instance="reader:8080"}'
+        values: '0+0x8'
+      - series: 'up{source="stock",job="reader",instance="reader-b:8080"}'
+        values: '1+0x8'
+      - series: 'delivery_reader_heartbeat_seconds{source="stock",job="reader",instance="reader-b:8080"}'
+        values: '0+2x8'
+    alert_rule_test:
+      - eval_time: 16s
+        alertname: ObserverCoverageLost
+        exp_alerts:
+          - exp_labels: {source: stock, job: reader, instance: "reader:8080", severity: page}
+            exp_annotations: {summary: "Restore reader coverage; delivery impact is unknown."}

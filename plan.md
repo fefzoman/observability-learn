@@ -1,111 +1,56 @@
-# Implementation and acceptance
+# Course upgrade and acceptance
 
-Baseline: senior data/platform engineer; Python, SQL, Linux processes, HTTP,
-containers and basic Kubernetes are assumed. Observability is taught from the
-reader's delivery contract, not from familiarity with vendor tools. The blank
-checkout provided scope but no site, evidence pipeline or experiments.
+Author in `lessons/`, `assets/` and `CURRICULUM.md`; regenerate `index.html`
+with `make build`. Week 5 shares one delivery baseline; Week 6 reuses it for
+signal correlation; Week 8 reuses the labels and closure evidence for cost.
+The full route retains all original outcomes and optional backends. No
+sibling course is required to build or perform the core experiment.
 
-Each lesson was authored and re-reviewed in dependency order using its opening
-question, worked example, exercise fault, recovery and transfer answer. The
-full course follows IDs. Intensive study follows Weeks 5, 6 and 8; OBS15
-uses the exporter foundations in Week 5, not the later trace material. A
-fixture experiment is not a live test. The next action below is the learner's.
+| ID | Mechanism | Authored path | Changed case | Evidence | Verification |
+|---|---|---|---|---|---|
+| OBS01 | Half-open UTC window; exact bytes | lessons/OBS01.html, lab/ledger.py | Early or exactly at deadline | Real report bytes, boundary results, 6/6 repaired replay | Offline boundaries and bytes; 6/6 in standalone real-clock repair |
+| OBS02 | Counter/gauge/histogram/summary | lessons/OBS02.html, lab/experiments.py | Process resets in the same sequence | −76 raw, +34 adjusted; p95 ≈ 0.75 s | Offline and native Promtool |
+| OBS03 | Cartesian identity and churn | lessons/OBS03.html, lab/experiments.py | 60 IDs in labels | 192/11,520 buckets, 240/14,400 total | Offline |
+| OBS04 | Discovery, sample time, WAL, staleness | lessons/OBS04.html, config/prometheus.yml | Target vanishes while worker is up | Target identity, expected inventory, packet A | Promtool and live reader stop |
+| OBS05 | Left-open ranges and vector matching | lessons/OBS05.html, config/rules.test.yml | Absent, idle and reset | Wrong reset expectation fails; original passes | Native Promtool |
+| OBS06 | Attempt vs obligation; independent probe | lessons/OBS06.html, lab/service.py | A retry cannot reset deadline | Worker, node, Blackbox and journal readings | Live samples; manual Blackbox stop drill |
+| OBS07 | Step and per-reader resolution | lessons/OBS07.html, config/delivery-dashboard.json | Coarse query omits one bad state | Query step vs ledger count | Offline model; live query and provisioning |
+| OBS08 | Identity-scoped alert lifecycle | lessons/OBS08.html, config/alertmanager.yml | A offline; B corrupt | Local webhook fires for B but not inhibited A | Promtool, Amtool, local webhook |
+| OBS09 | Stable key and versioned receipt | lessons/OBS09.html, lab/fixtures/ | Delayed telemetry with correct HTTP | Source/interval/attempt, actual UTC, raw duplicate | Offline joins and live events |
+| OBS10 | Logstash, mappings and ILM | lessons/OBS10.html, lab/elastic-bootstrap.sh | Wrong exact key or unmapped field | Hit, no-hit, attachment and Kibana API health | Independent Elastic profile; Discover drill manual |
+| OBS11 | Stream labels versus metadata | lessons/OBS11.html, config/config.alloy | Delayed file tail and metadata lookup | Empty Loki query before Alloy; invalid hit after | Core live Loki |
+| OBS12 | HTTP parents and asynchronous links | lessons/OBS12.html, lab/service.py | Bare HTTP call or independent consumer | Parent equality, link to bad publish specimen | Live Tempo |
+| OBS13 | SDK, Collector buffering and export | lessons/OBS13.html, config/otel.yml | Collector offline versus normal batching | Fresh ID recovery and healthy HTTP | Live baseline; Collector outage drill manual |
+| OBS14 | Exact lookup versus indexed search | lessons/OBS14.html, config/otel-dual.yml | Restart bounded in-memory Jaeger | Same trace before loss; Tempo survives | Compare profile baseline; restart drill manual |
+| OBS15 | Scheduler versus quota versus probe | lessons/OBS15.html, tests/live_kubernetes.sh | Unschedulable Pod, throttle and mixed readiness | Placement reason, cgroup delta, endpoint rollback | Independent Minikube profile |
+| OBS16 | Pool/lock/SQL/client boundaries | lessons/OBS16.html, lab/replay.sql | Writer blocked and conflicting retry | Ten keys, total 55; bounded real SQLite lock | Offline SQLite (not PostgreSQL/pool benchmark) |
+| OBS17 | Coverage, burn, durable verdicts | lessons/OBS17.html, lab/evidence.py, config/rules.yml | 21/22 misses; observer outage; late repair | 4/5 observed, 5/6 coverage, [4/6, 5/6] vs proven 4/6; repeated reconciliation | Offline, native rule tests and accelerated outage |
+| OBS18 | Ingest, retention, query cost and recovery | lessons/OBS18.html, lab/experiments.py | Sampling loses the only slow key | Measured fixture bytes and packet C recall | Offline, not a production sizing exercise |
 
-| ID | Prerequisites | Acceptance evidence | Status | Next action |
-|---|---|---|---|---|
-| OBS01 | Linux/HTTP | Six keys, literal report and receipt, duplicate/CRLF rejection, strict deadline, 6/6 repair | Reviewed; replay and live repair tested | Run the six-window ledger |
-| OBS02 | OBS01 | Raw samples, reset correction, cumulative histogram and interpolation | Reviewed; fixture/native rule tests | Explain 34 increments after reset |
-| OBS03 | OBS02 | 192 vs 11,520 bucket identities; event keeps the key | Reviewed; fixture tested | Remove the batch dimension |
-| OBS04 | OBS03 | Targets, scrape lifecycle and separate reader outage | Reviewed; live lifecycle verified | Stop only the reader and compare readiness |
-| OBS05 | OBS02/04 | Empty and absent inputs; 4/6 ratio, rate, p95 and changed-answer rule tests | Reviewed; native rule tests | Mutate an expectation and check failure |
-| OBS06 | OBS04/05 | Application, Node Exporter and Blackbox samples | Reviewed; live baseline verified | Distinguish scrape failure from probe failure |
-| OBS07 | OBS05/06 | Provisioned eight-panel dashboard, freshness versus coverage | Reviewed; provisioning verified via HTTP API | Inspect coverage and freshness in Grafana |
-| OBS08 | OBS06/07 | Local receiver observes firing and resolved delivery and coverage alerts | Reviewed; live route verified | Write the action for each alert |
-| OBS09 | OBS01 | Two log roles joined on the same interval, opposite verdicts on duplicate | Reviewed; live reader/publisher logs | Correlate attempts for 10:10 |
-| OBS10 | OBS09 | Logstash ingest, exact mapping/query plus negative query, attached ILM and Kibana health | Reviewed; data/API path verified | Create the Discover data view |
-| OBS11 | OBS09 | Alloy/Loki retrieve invalid reader event by bounded stream labels and parsed interval | Reviewed; live LogQL query verified | Compare negative stream and subsequent good read |
-| OBS12 | OBS09 | HTTP parent and async publication link separately | Reviewed; HTTP parent and reader link verified live | Extract the HTTP parent ID |
-| OBS13 | OBS12 | Python SDK exports through Collector to Tempo | Reviewed; baseline SDK and Collector export verified live | Stop Collector; retry with a new trace ID |
-| OBS14 | OBS13 | Shared slow trace and child spans in Tempo and Jaeger | Reviewed; live comparison verified | Compare the same ID in both backends |
-| OBS15 | OBS06, Kubernetes | Minikube rollout fault: ready/unready EndpointSlices, zero restarts, quota and rollback | Reviewed; live isolated cluster verified | Predict readiness versus liveness |
-| OBS16 | OBS09/12, SQL | Actual SQLite contention and 10 rows/55 under three identical and a conflicting retry | Reviewed; local SQL execution tested | Split checkout wait from a lock wait |
-| OBS17 | OBS05/08 | 21 vs 22; alert transitions and known vs missing coverage | Reviewed; fixture, rules and live alerts tested | Decide direct page vs burn review |
-| OBS18 | OBS03/11/13/17 | Measured JSON bytes and slow-key recall under two policies | Reviewed; fixture tested | Justify which signal to retain |
+## Rerun
 
-## Review ledger
+`make build`; `make verify`; `make verify-rules`; `make integration`;
+`COMPARE=1 make integration`; `make integration-elastic`;
+`make integration-kubernetes`. Run the live profiles sequentially in an
+owned local Docker context. For desktop/mobile file navigation and old backup
+import run `CHROME_BIN=/path/to/chromium node tests/browser.test.mjs` (Node 22+).
+C lesson 29 uses the canonical `c-learn` clone name; the installed
+legacy-named checkout was read-only reference for the exact `record-trace`
+fragment. The Kubernetes placement, DK17, CI12 and PERF20 fragments link
+to locally checked pages with inline fallback explanations.
 
-- OBS01 → OBS02/05/17: begin with independent expected keys, exact content,
-  strict cutoff and observer availability. Attempts cannot stand in for
-  opportunities. Keep historical misses on recovery and separate cold zero
-  from missing coverage.
-- OBS02/03 → OBS04–08: teach reset and series identity before alert queries.
-  In OBS06–08 compare scraper, probe, process and reader boundaries. No-data
-  freshness is not zero; routing a notification and proving recovery are
-  separate.
-- OBS09 → OBS10–14: define event versus scheduled time before backend
-  queries and parent versus link before Collector sampling; the same trace
-  in two backends checks output, not completeness of all spans.
-- OBS15/16 → OBS17/18: a ready endpoint can belong to the old rollout; a
-  queued operation may never reach SQL; a cheaper telemetry policy must
-  still diagnose an intentionally rare event. Those distinctions are in
-  each lesson's changed-input assessment.
-- Visual review inventory: OBS01 reader inputs and OBS12 causal boundaries
-  use labeled SVGs; ordered examples in OBS02/04/05/09/13/15/17 use worked
-  times and queries, and operational branching has a runbook comparison
-  table. A visual without extra entities or temporal relationships would
-  duplicate the other chapter exercises.
-- Siblings inspected read-only: `linux` (process/I/O excerpt, CSS and theme;
-  local HEAD `ca536db95bbcd011d5d1ea53d417cf435885128c`), `C-lern` (actual
-  checkout name; file trace, `551fb65622644b5a888488e3d5cab3757e185a85`),
-  `k8s-learn` (kernel/Pod and scoped labs,
-  `e65ac7f3aaef21a32b3e601b19d7d76113848fab`), and `sre-learn` (navigation
-  and progress). The three lesson-relative sibling fragments were checked
-  locally. Remote availability of those exact commits/pages was not
-  established, so no GitHub fallbacks are emitted; local prose/labs suffice.
-- Fieldnotes styling follow-up — implemented and verified. The shared shell
-  now uses the sibling courses' masthead, numbered contents rail, serif
-  headings, sun/moon control, curriculum rows, mint labs and dark terminals.
-  Lesson text, lab assets and chapter URLs are unchanged.
+Build and verification passed, including 13 Python tests, Promtool and
+Amtool, Chrome local-file navigation and version-1 import/export at
+1440/390 px, core-only and compare integrations, and the separate Elastic
+and Minikube profiles. A changed reset expectation and a deliberately
+global PromQL gate both failed in isolated copies. Minikube reported
+subnet overlap, kubectl version skew, and a rollback annotation warning;
+the placement, cgroup (0 → 30 throttled periods), endpoints and rollback
+checks completed.
 
-## Verification scope
-
-- Environment: macOS arm64, Docker Engine 29.1.3, Python 3.13.18 and Node
-  22.24.0. Live Compose versions are pinned in `compose.yaml`; the Python
-  image is 3.13.16 and the SDK is 1.32.1.
-- The isolated core and core-plus-compare integrations exercised the rule
-  actions, real Prometheus samples, Grafana provisioning, Loki queries,
-  HTTP parentage and a reader link. The final comparison checked literal good
-  and duplicate bytes, the absent report, a 4/6 verdict and the slow span
-  in Tempo and Jaeger. Reader stop left worker readiness 200, and the local
-  receiver saw distinct firing and resolved delivery and coverage alerts.
-- The final Elastic profile passed ingestion, an exact-key hit, a negative
-  query, keyword mapping, ILM attachment and Kibana API health. Discover
-  and dashboard panel interactions were not manually exercised.
-- Minikube 1.38.1 / Kubernetes 1.35.1: bounded spin moved throttled periods
-  from 0 to 20. Wrong readiness path exposed mixed endpoint conditions
-  without a restart. Rollback succeeded and the profile was removed.
-  Minikube reported a local subnet overlap and CLI version skew; it still
-  completed. Kubernetes warned about the last-applied annotation on undo.
-- The live schedule checks use ten-second teaching slots mapped to ten-minute
-  keys, not a full real-time one-hour schedule. A separate live repaired run
-  used three-second slots and independently observed all six good. The SQLite writer lock is
-  real, but is not a PostgreSQL row-lock or pool benchmark. ILM attachment
-  was checked, not an actual one-day deletion.
-- Browser checks exercise navigation, deep sections, answer disclosure,
-  resume and theme at 1440/390px. JSON round trip and invalid/Live notes
-  boundaries are tested without using actual download/upload dialogs.
-  Direct file routing was checked against the rendered DOM; both SVG layouts
-  were visually checked in separate browser render views with the final CSS.
-  Manual keyboard-only and file-picker review are not claimed.
-- `make verify` covered eight Python tests, progress validation and shell/JS
-  syntax; native Promtool and Amtool checks passed. Mutating two expected
-  PromQL samples failed; restoring them passed.
-- The named ponytail review hook was unavailable; the task-relative staged
-  diff was reviewed directly.
-- For the styling follow-up, compared the overview against the SRE reference
-  and inspected desktop light/dark renders, a 390px home view, and the week
-  index and OBS01 lab panels. All 268 browser checks passed at 1440/390px;
-  `make verify`, `make verify-rules`, and the HTML object/diagram checks passed.
-  The unchanged live integrations were not rerun.
-- Run `make verify` and `make verify-rules` after editing; follow README for
-  isolated runtime checks. Use the capstone to submit evidence after OBS18.
+Core Compose uses ten-second teaching slots and the standalone real-clock
+contrast used two-second slots. Both map onto ten-minute UTC keys, not a
+one-hour wall-clock run. The standalone check observed 4/6 with full coverage,
+classified a later valid publish as late, and confirmed that the historical
+miss and both reconciliations stayed unchanged. No one-day Elastic deletion,
+production monitoring failover or production workload was exercised.

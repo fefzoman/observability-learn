@@ -1,14 +1,23 @@
 route:
   receiver: local
-  group_by: [alertname]
+  group_by: [alertname, source, job, instance]
   group_wait: 1s
   group_interval: 3s
   repeat_interval: 1m
+  routes:
+    - matchers: ['severity="review"']
+      receiver: local-review
+      repeat_interval: 5m
 receivers:
   - name: local
     webhook_configs:
       - url: http://receiver:8080/alerts
         send_resolved: true
+  - name: local-review
+    webhook_configs:
+      - url: http://receiver:8080/alerts
+        send_resolved: true
 inhibit_rules:
-  - source_matchers: ['alertname="ObserverCoverageLost"']
-    target_matchers: ['alertname="DeliveryDeadlineMissed"']
+  - source_matchers: ['alertname="ObserverCoverageLost"', 'source=~".+"', 'job=~".+"', 'instance=~".+"']
+    target_matchers: ['alertname=~"DeliveryDeadlineMissed|DeliveryFastBurn"']
+    equal: [source, job, instance]

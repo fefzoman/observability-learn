@@ -43,7 +43,13 @@ curl -fsS http://127.0.0.1:18081/ready
 Repeat readiness curls if containers are still starting. Wait until
 `RUN_START + 65` Unix seconds, confirm six closed windows in the reader logs,
 and follow the [integrated runbook](lab/runbook.md).
-The worker is driven by its schedule, never by a scraper or HTTP request. This
+The worker is driven by its schedule, never by a scraper or HTTP request. The
+reader mounts delivery bytes read-only and writes its own SQLite evidence to
+a separate volume. After all windows close, run
+`docker compose -p "$PROJECT" exec -T reader python -m lab.evidence /evidence/reader.sqlite`
+twice to check reconciliation. The schedule is independent of both files and
+telemetry. The JSON carries logical scheduled UTC and actual observed UTC
+(null if unknown). This
 accelerated run uses real process clocks and independent reads, but explicitly
 maps each ten-second teaching slot to one logical ten-minute UTC key. It is
 not a test of real ten-minute scheduling. For six actual ten-minute slots,
@@ -67,6 +73,7 @@ Preserve any evidence you need first. Remove **only** the project you created:
 ```bash
 docker compose -p "${PROJECT:?set project from setup}" \
   --profile logs --profile traces --profile compare --profile elastic down --volumes
+docker image rm "${PROJECT:?set project from setup}-app:1"
 ```
 
 ## Checks and authoring
@@ -76,10 +83,13 @@ docker compose -p "${PROJECT:?set project from setup}" \
   in `index.html`.
 - `make verify` (Python 3.11+, Node 18+) checks the build, lesson coverage, local links, fixtures and
   JavaScript syntax without opening a network connection.
+- `CHROME_BIN=/path/to/chromium node tests/browser.test.mjs` (Node 22+) checks the
+  actual local-file reader at 1440px and 390px, with keyboard focus and a version-1 import.
 - `make verify-rules` uses the pinned local Prometheus and Alertmanager images
   for native config and rule tests (pull them first).
 - `make integration` is opt-in. With the images available, builds the SDK
-  worker and runs a uniquely named project with Loki and Tempo. Set
+  worker and runs a uniquely named project with Loki and Tempo. It delays
+  log collection, restarts the reader and checks coverage and the local webhook. Set
   `COMPARE=1` to also test Jaeger. It uses the published loopback ports and
   removes its own project, including its volumes, on exit.
 - `make integration-elastic` and `make integration-kubernetes` verify optional paths

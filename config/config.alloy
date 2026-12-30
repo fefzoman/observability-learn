@@ -6,6 +6,15 @@ local.file_match "delivery" {
 }
 loki.source.file "delivery" {
   targets    = local.file_match.delivery.targets
+  forward_to = [loki.process.delivery.receiver]
+}
+loki.process "delivery" {
+  stage.json {
+    expressions = {delivery_window = "interval", delivery_attempt = "attempt", delivery_trace = "trace_id"}
+  }
+  stage.structured_metadata {
+    values = {delivery_window = "", delivery_attempt = "", delivery_trace = ""}
+  }
   forward_to = [loki.write.local.receiver]
 }
 loki.write "local" {
